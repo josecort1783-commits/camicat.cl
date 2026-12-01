@@ -7,7 +7,7 @@ test('validation creation recovers without releasing open or paid attempts', asy
   const db = new PGlite();
   try {
     await db.exec('create schema camicat_private; create role anon; create role authenticated;');
-    for (const file of ['20261201210000_validation_purchase.sql', '20261201233000_recover_validation_creation.sql', '20261201234500_expire_validation_sessions.sql']) {
+    for (const file of ['20261201210000_validation_purchase.sql', '20261201233000_recover_validation_creation.sql', '20261201234500_expire_validation_sessions.sql', '20261201235500_restart_interrupted_validation.sql']) {
       await db.exec(readFileSync('../supabase/migrations/' + file, 'utf8'));
     }
     await db.exec("insert into camicat_private.validation_access values(true,encode(sha256(convert_to('test-secret','UTF8')),'hex'));");
@@ -40,4 +40,26 @@ test('validation creation recovers without releasing open or paid attempts', asy
     await db.exec("set role anon;");
     await assert.rejects(db.query('select * from camicat_private.validation_purchases'));
   } finally { await db.close(); }
+});
+
+test('restart and commit claims are mutually exclusive for the same attempt', async () => {
+  const db=new PGlite();
+  try {
+    await db.exec('create schema camicat_private; create role anon; create role authenticated;');
+    for(const file of ['20261201210000_validation_purchase.sql','20261201233000_recover_validation_creation.sql','20261201234500_expire_validation_sessions.sql','20261201235500_restart_interrupted_validation.sql']) {
+      await db.exec(readFileSync('../supabase/migrations/'+file,'utf8'));
+    }
+    await db.exec("insert into camicat_private.validation_access values(true,encode(sha256(convert_to('test-secret','UTF8')),'hex'));");
+    const call=async(operation,reference,token=null)=>
+      (await db.query('select camicat_validation_order($1,$2,$3,$4) as result',['test-secret',operation,reference,token])).rows[0].result;
+    await call('start','first');await call('attach','first','first-token');
+    assert.equal((await call('restart','first','first-token')).state,'failed');
+    assert.equal((await call('claim','first','first-token')).commit_claimed,false);
+    await call('start','second');await call('attach','second','second-token');
+    assert.equal((await call('claim','second','second-token')).commit_claimed,true);
+    assert.equal((await call('restart','second','second-token')).state,'open');
+    await call('paid','second','second-token');
+    assert.equal((await call('restart','second','second-token')).state,'paid');
+    assert.equal((await call('start','third')).state,'paid');
+  } finally {await db.close();}
 });

@@ -38,6 +38,10 @@ export function matches(result,order) {
 }
 async function record(status,order) {
   if (!matches(status,order)) throw Error('Mismatch');
+  console.info('validation_provider_status',{
+    state:typeof status.status==='string'?status.status.slice(0,24):'UNKNOWN',
+    code:Number.isInteger(status.response_code)?status.response_code:null
+  });
   if (status.status==='AUTHORIZED' && status.response_code===0) {
     return (await ledger('paid',order.buy_order,order.token,String(status.authorization_code))).state;
   }
@@ -50,6 +54,15 @@ export async function start(request) {
   if (request.method!=='POST') return reply('Usa el panel de CamiCat.',405);
   if(request.headers.get('origin')!==STORE_URL || new URL(request.url).origin!==STORE_URL) return reply('Origen inválido.',403);
   if(!await approvedStaff(request,fetch)) return reply('Entra al panel para continuar.',401);
+  let restart;
+  try {
+    const text=await request.text();
+    if(text.length>128) return reply('Solicitud demasiado larga.',413);
+    const data=text?JSON.parse(text):{};
+    if(!data||typeof data!=='object'||Array.isArray(data)) return reply('Solicitud inválida.',400);
+    restart=data.restart;
+    if(restart!==undefined&&(typeof restart!=='string'||!orderPattern.test(restart))) return reply('Intento inválido.',400);
+  } catch { return reply('Solicitud inválida.',400); }
   const reference='CV'+randomBytes(10).toString('hex');
   let ownsCreation=false;
   let stage='ledger_start';
@@ -66,8 +79,16 @@ export async function start(request) {
         if(remote.status!=='INITIALIZED') return reply('Estamos verificando el resultado del pago. Revisa el estado antes de reintentar.',409);
         // Expiry and commit claims use conditional updates on the same database row.
         // A callback already confirming a payment prevents a replacement purchase.
-        order=await ledger('expire',order.buy_order,order.token);
-        if(order.state==='failed') order=await ledger('start',reference);
+        order=await ledger(restart===order.buy_order?'restart':'expire',order.buy_order,order.token);
+        if(order.state==='failed') {
+          order=await ledger('start',reference);
+        } else if(!order.commit_started_at&&order.state==='open') {
+          return Response.json({
+            code:'restart_available',
+            order:order.buy_order,
+            message:'El intento anterior sigue sin confirmarse. Si Webpay mostró un error o te devolviste, pulsa «Iniciar nuevo intento» para abrir un formulario nuevo.'
+          },{status:409,headers:noStore});
+        }
       }
     }
     if(order.state==='paid') return reply('Pago ya registrado. Orden '+order.buy_order,409);

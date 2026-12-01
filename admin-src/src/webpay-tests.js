@@ -3,7 +3,7 @@ export function createWebpayTestTools(client){
  if(!check||!start||!status)return {connect(){}};
  const validation=$('validationPay');
  let access=null,generation=0,busy=false,ready=false,validationPending=false;
- let validationForm=null;
+ let validationForm=null,retryReference=null;
  const errors={staff_only:'Tu sesión no permite realizar esta prueba. Entra nuevamente con tu cuenta autorizada.',test_disabled:'Las pruebas de Webpay están desactivadas.',test_not_configured:'Falta configurar la conexión de pruebas en el servidor.',integration_only:'La herramienta solo permite el ambiente de integración.',provider_unavailable:'No pudimos conectar con Webpay. Intenta nuevamente; no se creó una venta.'};
  const sync=()=>{check.disabled=!access||busy||validationPending;start.disabled=!access||busy||validationPending||!ready;if(validation)validation.disabled=!access||busy||validationPending;};
  const tab=document.defaultView, last=$('webpayLastOrder'), copy=$('webpayCopy');
@@ -26,7 +26,7 @@ export function createWebpayTestTools(client){
  };
  tab.addEventListener('pageshow',event=>{
   if(!event.persisted||!access)return;
-  ++generation;busy=false;ready=false;validationPending=false;validationForm?.remove();validationForm=null;restoreOrder();sync();
+  ++generation;busy=false;ready=false;validationPending=false;validationForm?.remove();validationForm=null;retryReference=null;if(validation)validation.textContent='Pagar $50 con Webpay';restoreOrder();sync();
   status.textContent='Volviste al panel. Si no viste un comprobante, no des la prueba por aprobada. Comprueba la conexión para iniciar otro intento.';
  });
  async function request(method){
@@ -46,10 +46,17 @@ export function createWebpayTestTools(client){
    const {data,error}=await client.auth.getSession();
    if(active!==generation) return;
    if(error||!data.session?.access_token)throw Error(errors.staff_only);
-   const response=await fetch('/api/validation-pay',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store',signal:AbortSignal.timeout(35000)});
+   const response=await fetch('/api/validation-pay',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify(retryReference?{restart:retryReference}:{}),cache:'no-store',signal:AbortSignal.timeout(35000)});
    const result=await response.json();
    if(active!==generation)return;
+   if(result.code==='restart_available'&&/^CV[a-f0-9]{20}$/.test(result.order)) {
+    retryReference=result.order;
+    validation.textContent='Iniciar nuevo intento de $50';
+    message.textContent=result.message;
+    return;
+   }
    if(!response.ok)throw Error(result.message);
+   retryReference=null;
    if(result.url!=='https://webpay3g.transbank.cl/webpayserver/initTransaction'||!/^[a-f0-9]{64}$/i.test(result.token))throw Error('Respuesta de pago inválida.');
    const form=document.createElement('form'), token=document.createElement('input');
    form.method='POST';form.action=result.url;form.target='_self';form.hidden=true;
@@ -59,7 +66,7 @@ export function createWebpayTestTools(client){
    message.textContent='Abriendo Webpay para pagar $50…';
    form.submit();
    submitted=true;
-  }catch(error){message.textContent=error.name==='TimeoutError'?'La conexión tardó demasiado. Puedes volver a comprobar el pago.':error.message;}finally{
+  }catch(error){retryReference=null;validation.textContent='Pagar $50 con Webpay';message.textContent=error.name==='TimeoutError'?'La conexión tardó demasiado. Puedes volver a comprobar el pago.':error.message;}finally{
    if(active===generation&&!submitted){validationPending=false;validationForm?.remove();validationForm=null;sync();}
   }
  };
@@ -89,6 +96,6 @@ export function createWebpayTestTools(client){
  };
  return {connect(user){++generation;
   if(access&&access.id!==user?.id){try{tab.sessionStorage.removeItem(storageKey(access.id));}catch{}}
-  validationPending=false;validationForm?.remove();validationForm=null;
+  validationPending=false;validationForm?.remove();validationForm=null;retryReference=null;if(validation)validation.textContent='Pagar $50 con Webpay';
   access=user;restoreOrder();ready=false;busy=false;status.textContent=user?'Comprueba la conexión antes de abrir el pago simulado.':'Inicia sesión para comprobar la conexión de pruebas.';sync();}};
 }

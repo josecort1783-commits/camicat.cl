@@ -96,3 +96,31 @@ test('production validation reports progress, prevents simultaneous clicks and a
   dom.window.close();
  }
 });
+
+test('failed bank attempt requires an explicit restart and sends the previous reference once', async () => {
+ const {createWebpayTestTools}=await modulePromise;
+ const dom=new JSDOM('<p id="webpayTestStatus"></p><button id="webpayTestCheck"></button><button id="webpayTestStart"></button><button id="validationPay"></button><p id="validationMessage"></p>',{url:'https://www.camicat.cl/admin'});
+ const previous={document:global.document,fetch:global.fetch};
+ global.document=dom.window.document;
+ try {
+  const ui=createWebpayTestTools({auth:{getSession:async()=>({data:{session:{access_token:'test'}}})}});
+  const button=document.getElementById('validationPay'),ref='CV'+'c'.repeat(20),requests=[];
+  let submitted=0;
+  dom.window.HTMLFormElement.prototype.submit=()=>submitted++;
+  global.fetch=async(url,options)=>{
+   requests.push(JSON.parse(options.body));
+   return requests.length===1
+    ?Response.json({code:'restart_available',order:ref,message:'Puedes iniciar un nuevo intento.'},{status:409})
+    :Response.json({url:'https://webpay3g.transbank.cl/webpayserver/initTransaction',token:'a'.repeat(64)});
+  };
+  ui.connect({id:'staff'});
+  await button.onclick();
+  assert.equal(submitted,0);
+  assert.equal(button.disabled,false);
+  assert.match(button.textContent,/Iniciar nuevo intento/);
+  await button.onclick();
+  assert.equal(submitted,1);
+  assert.deepEqual(requests,[{},{restart:ref}]);
+  assert.equal(button.disabled,true);
+ } finally {Object.assign(global,previous);dom.window.close();}
+});
