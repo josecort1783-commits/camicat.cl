@@ -27,3 +27,21 @@ test('signing out while a test is being prepared prevents redirect',async()=>{
   assert.equal(submitted,0);assert.equal($('webpayTestStart').disabled,true);assert.match($('webpayTestStatus').textContent,/Inicia sesión/);
  }finally{Object.assign(global,previous);dom.window.close();}
 });
+test('un segundo toque o volver atrás no crea otra orden; salir elimina la referencia',async()=>{
+ const {createWebpayTestTools}=await modulePromise;
+ const dom=new JSDOM('<p id="webpayTestStatus"></p><p id="webpayLastOrder" hidden></p><button id="webpayTestStart"></button><button id="webpayTestCheck"></button>',{url:'https://www.camicat.cl/admin'});
+ const previous={document:global.document,fetch:global.fetch};global.document=dom.window.document;
+ try{
+  const ui=createWebpayTestTools({auth:{getSession:async()=>({data:{session:{access_token:'test'}}})}}),get=id=>document.getElementById(id);
+  const order='CT'+'a'.repeat(20);let creates=0,submits=0;
+  global.fetch=async(u,{method})=>{if(method==='GET')return Response.json({enabled:true,mode:'integration',amount:1000});creates++;return Response.json({mode:'integration',amount:1000,buyOrder:order,token:'b'.repeat(64),url:'https://webpay3gint.transbank.cl/webpayserver/initTransaction'});};
+  dom.window.HTMLFormElement.prototype.submit=function(){submits++;assert.equal(this.method,'post');assert.equal(this.querySelector('[name=token_ws]').value,'b'.repeat(64));};
+  ui.connect({id:'staff1'});await get('webpayTestCheck').onclick();
+  await Promise.all([get('webpayTestStart').onclick(),get('webpayTestStart').onclick()]);await get('webpayTestStart').onclick();
+  assert.equal(creates,1);assert.equal(submits,1);assert.equal(get('webpayTestStart').disabled,true);
+  dom.window.dispatchEvent(new dom.window.PageTransitionEvent('pageshow',{persisted:true}));
+  assert.equal(creates,1);assert.equal(get('webpayTestStart').disabled,true);assert.match(get('webpayLastOrder').textContent,new RegExp(order));
+  assert.equal(dom.window.sessionStorage.length,1);assert.equal(dom.window.sessionStorage.getItem(dom.window.sessionStorage.key(0)),order);
+  ui.connect(null);assert.equal(get('webpayLastOrder').hidden,true);assert.equal(dom.window.sessionStorage.length,0);
+ }finally{Object.assign(global,previous);dom.window.close();}
+});

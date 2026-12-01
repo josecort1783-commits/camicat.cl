@@ -4,6 +4,29 @@ export function createWebpayTestTools(client){
  let access=null,generation=0,busy=false,ready=false;
  const errors={staff_only:'Tu sesión no permite realizar esta prueba. Entra nuevamente con tu cuenta autorizada.',test_disabled:'Las pruebas de Webpay están desactivadas.',test_not_configured:'Falta configurar la conexión de pruebas en el servidor.',integration_only:'La herramienta solo permite el ambiente de integración.',provider_unavailable:'No pudimos conectar con Webpay. Intenta nuevamente; no se creó una venta.'};
  const sync=()=>{check.disabled=!access||busy;start.disabled=!access||busy||!ready;};
+ const tab=document.defaultView, last=$('webpayLastOrder'), copy=$('webpayCopy');
+ const storageKey=id=>'camicat.webpay.last-order.'+id;
+ function showLastOrder(order){
+  if(!last)return;
+  last.hidden=!/^CT[a-f0-9]{20}$/.test(order||'');
+  last.textContent=last.hidden?'':'Último intento en esta pestaña: '+order+'. El número identifica la prueba; por sí solo no confirma que fue aprobada.';
+ }
+ function restoreOrder(){
+  let order=null;
+  try{if(access)order=tab.sessionStorage.getItem(storageKey(access.id));}catch{}
+  showLastOrder(order);
+ }
+ if(copy)copy.onclick=async()=>{
+  if(!access)return;
+  const g=generation;
+  try{await tab.navigator.clipboard.writeText($('webpaySampleNumber').textContent.replace(/\s/g,''));if(g===generation)status.textContent='Número de prueba copiado. Puedes pegarlo en Webpay.';}
+  catch{if(g===generation)status.textContent='Mantén pulsado el número de prueba para copiarlo manualmente.';}
+ };
+ tab.addEventListener('pageshow',event=>{
+  if(!event.persisted||!access)return;
+  ++generation;busy=false;ready=false;restoreOrder();sync();
+  status.textContent='Volviste al panel. Si no viste un comprobante, no des la prueba por aprobada. Comprueba la conexión para iniciar otro intento.';
+ });
  async function request(method){
   const {data,error}=await client.auth.getSession();if(error||!data.session?.access_token)throw Error(errors.staff_only);
   const r=await fetch('/api/webpay-test',{method,headers:{Authorization:'Bearer '+data.session.access_token,...(method==='POST'?{'Content-Type':'application/json'}:{})},...(method==='POST'?{body:JSON.stringify({action:'create_test'})}:{}),cache:'no-store',signal:AbortSignal.timeout(25000)});
@@ -23,9 +46,17 @@ export function createWebpayTestTools(client){
    if(result.mode!=='integration'||result.amount!==1000||url.origin!=='https://webpay3gint.transbank.cl'||url.pathname!=='/webpayserver/initTransaction'||url.search||url.hash||url.username||url.password||!/^[a-f0-9]{64}$/i.test(result.token))throw Error('La respuesta no corresponde al ambiente de pruebas.');
    const form=document.createElement('form');form.method='POST';form.action=url.href;
    const token=document.createElement('input');token.type='hidden';token.name='token_ws';token.value=result.token;form.append(token);document.body.append(form);
-   status.textContent='Abriendo Webpay de pruebas…';form.submit();form.remove();
+   ready=false;
+   if(/^CT[a-f0-9]{20}$/.test(result.buyOrder)){
+    try{tab.sessionStorage.setItem(storageKey(access.id),result.buyOrder);}catch{}
+    showLastOrder(result.buyOrder);
+   }
+   status.textContent='Abriendo Webpay de pruebas…';
+   try{form.submit();}finally{form.remove();}
   }catch(e){if(g===generation)status.textContent=e.name==='TimeoutError'?'Webpay tardó demasiado. Comprueba la conexión antes de reintentar.':e.message;}
   finally{if(g===generation){busy=false;sync();}}
  };
- return {connect(user){++generation;access=user;ready=false;busy=false;status.textContent=user?'Comprueba la conexión antes de abrir el pago simulado.':'Inicia sesión para comprobar la conexión de pruebas.';sync();}};
+ return {connect(user){++generation;
+  if(access&&access.id!==user?.id){try{tab.sessionStorage.removeItem(storageKey(access.id));}catch{}}
+  access=user;restoreOrder();ready=false;busy=false;status.textContent=user?'Comprueba la conexión antes de abrir el pago simulado.':'Inicia sesión para comprobar la conexión de pruebas.';sync();}};
 }
