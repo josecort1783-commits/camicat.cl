@@ -223,3 +223,16 @@ body[data-staff-panel=reset] > #staffResetGate {display:grid}
 .product-fact-editor{margin:20px 0;padding:20px;background:#e7ecdf;color:#293f30;border-radius:6px}.product-fact-editor h3{font:600 18px/1.3 Arial,sans-serif;margin:0 0 10px}.product-fact-editor p{font-size:14px;line-height:1.55;margin:8px 0 16px;color:#354c3c}.product-fact-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.product-fact-editor label{display:block;font-size:14px;line-height:1.5;margin:10px 0}.product-fact-editor input,.product-fact-editor textarea{font:16px/1.5 Arial,sans-serif;width:100%;min-width:0;min-height:46px;background:#f7f5ee;color:#293f30}.product-fact-editor input::placeholder,.product-fact-editor textarea::placeholder{color:#5a685c;opacity:1}.product-fact-editor summary{font:600 14px/1.5 Arial,sans-serif;cursor:pointer;padding:12px 0;min-height:46px}.product-fact-editor #productFactsStatus{font-size:13px;margin-bottom:0}.product-fact-editor :is(input,textarea,summary):focus-visible{outline:3px solid #36533e;outline-offset:3px}@media(max-width:740px){.product-fact-grid{grid-template-columns:1fr;gap:0}.product-fact-editor{padding:16px}.editor-fields>label,.editor-fields>.stock-field label{font-size:14px}.dialog-actions{gap:10px}.dialog-actions button{min-height:46px}}
 
 .webpay-guide{background:#eef1e7;border-inline-start:3px solid #728566;padding:16px;line-height:1.5}.webpay-guide>strong{display:block}.webpay-guide p{margin:4px 0 14px}.webpay-card-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 16px}.webpay-card-row code{user-select:all;font-size:1rem}.webpay-card-row button{min-height:44px}#webpayLastOrder{overflow-wrap:anywhere}#webpayTests summary{cursor:pointer;padding:10px 0}
+
+.mobile-panel-index{display:none}
+@media(max-width:740px){
+ .mobile-panel-index{display:block;margin-bottom:1rem}
+ .mobile-page-inactive,.mobile-panel-index:not([data-page="indice"]) .index-choices,
+ .mobile-panel-index[data-page="indice"] .index-return,.mobile-panel-index [hidden]{display:none!important}
+ .index-choices{display:grid;gap:.65rem}
+ .index-choices h1{margin:0;font:500 2rem/1.1 Georgia,serif}
+ .index-choices p{margin:0 0 .5rem}
+ .index-choices a,.index-return{display:block;padding:.9rem 1rem;border:1px solid #b6c4af;border-radius:12px;background:#f8f6ec;color:#294730;text-decoration:none}
+ .index-choices small{display:block;margin-top:.25rem;font-size:.875rem}
+ .index-return{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
+}

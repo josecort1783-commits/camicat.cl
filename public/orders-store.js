@@ -35,6 +35,9 @@
    form.hidden=true;done.hidden=false;
    $('requestReceiptTitle').textContent='Solicitud recibida';
    $('receiptNumber').textContent=order.public_number;
+   $('receiptNextStep').textContent=draft.kind==='personalizada'
+    ? 'Revisaremos tu idea y coordinaremos el diseño y su valor contigo antes de cualquier pago.'
+    : 'Revisaremos tus piezas y confirmaremos disponibilidad, entrega y precio contigo antes de cualquier pago.';
    $('receiptLink').href=link;$('copyReceiptLink').onclick=()=>copy(location.origin+link);
    $('receiptEmailResult').textContent=emailStatus==='sent'?'Enviamos la confirmación por correo. Revisa tu bandeja o spam.':'Tu solicitud quedó registrada. No pudimos confirmar el envío del correo; copia tu enlace privado.';
    $('receiptDeviceResult').textContent=saved?'También puedes encontrarlo en “Mis pedidos” desde este dispositivo.':'';
