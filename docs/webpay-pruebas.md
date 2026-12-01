@@ -28,6 +28,27 @@ La API exige una sesión verificada por Supabase, correo autorizado, membresía 
 
 Este flujo es deliberadamente una prueba técnica independiente. No hay un libro persistente de pagos de pedidos; ese registro, el cálculo de montos finales en servidor, la reserva de inventario, entrega, conciliación y correos de pago confirmado son requisitos pendientes para conectar Webpay al checkout comercial. Cambiar solamente credenciales no completa esa fase.
 
+## Evidencia ejecutada el 30 de noviembre de 2026, hora de Chile
+
+Se crearon tres transacciones contra la API real del ambiente de integración, usando el módulo del servidor. Se completaron en el navegador de Transbank con tarjetas públicas y retornaron al endpoint desplegado en `www.camicat.cl`. Después se consultó nuevamente su estado directamente en Transbank.
+
+| Caso | Orden | Estado de Transbank | Respuesta | Resultado en CamiCat |
+| --- | --- | --- | --- | --- |
+| VISA pública | CT3409daeb0a35c0ff87f1 | AUTHORIZED | 0 | Prueba aprobada |
+| Mastercard pública | CT1372d938cc3490fffd88 | FAILED | -1 | Prueba rechazada |
+| Cancelación del formulario | CT8111ab172cbae84ad5d2 | INITIALIZED, sin confirmación | Sin código | Prueba cancelada |
+
+Los tres montos fueron $1.000 simulados. La cancelación no invoca confirmación; por eso Transbank conserva inicialmente `INITIALIZED`.
+
+- [Resultados sanitizados de la consulta](webpay-evidencias/resultados.json).
+- [Captura de aprobación](webpay-evidencias/aprobada.jpg).
+- [Captura de rechazo](webpay-evidencias/rechazada.jpg).
+- [Captura de cancelación](webpay-evidencias/cancelada.jpg).
+
+Pruebas automáticas: 29 casos del sitio/servidor y 32 del administrador, todos aprobados. Incluyen monto y orden alterados, estado firmado inválido, retorno duplicado, control de origen, membresía, MFA, cierre de sesión y destino de producción rechazado. Los casos unitarios de timeout y reintento usan respuestas simuladas; no son casos adicionales ejecutados en Transbank. La API desplegada devuelve `401 staff_only` a una visita sin sesión, con `no-store` y `noindex`.
+
+Pendiente de verificación manual: abrir la herramienta con una sesión real del administrador. Este navegador mostró la pantalla de acceso, por lo que no se afirmó haber probado ese ingreso ni se modificaron contraseñas. Tampoco se ejecutaron débito, cuotas, expiración real ni todos los casos que pueda exigir el validador. Estas evidencias parciales no equivalen a una certificación del checkout comercial.
+
 ## Validación de Transbank
 
 El formulario enlazado desde la documentación oficial, https://form.typeform.com/to/ibXdg6Av?typeform-medium=embed-snippet, informa que existe un validador actualizado: https://validador.transbankdevelopers.cl/ . Allí se comienza con el **código de comercio propio** entregado a Juany. El código público 597055555532 sirve para las pruebas, no para identificar a CamiCat en producción.

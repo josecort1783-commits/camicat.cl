@@ -1,0 +1,40 @@
+{
+  "verifiedAtUTC": "2026-12-01T00:45:04.182Z",
+  "gateway": "webpay3gint.transbank.cl",
+  "realCharges": false,
+  "cases": [
+    {
+      "case": "approval",
+      "order": "CT3409daeb0a35c0ff87f1",
+      "amount": 1000,
+      "status": "AUTHORIZED",
+      "responseCode": 0,
+      "authorizationCode": "1213",
+      "lastFour": "6623",
+      "transactionDateUTC": "2026-12-01T00:40:04.585Z",
+      "mode": "integration"
+    },
+    {
+      "case": "rejection",
+      "order": "CT1372d938cc3490fffd88",
+      "amount": 1000,
+      "status": "FAILED",
+      "responseCode": -1,
+      "authorizationCode": "000000",
+      "lastFour": "0568",
+      "transactionDateUTC": "2026-12-01T00:42:59.865Z",
+      "mode": "integration"
+    },
+    {
+      "case": "cancellation",
+      "order": "CT8111ab172cbae84ad5d2",
+      "amount": 1000,
+      "status": "INITIALIZED",
+      "responseCode": null,
+      "authorizationCode": null,
+      "lastFour": null,
+      "transactionDateUTC": "2026-12-01T00:43:00.157Z",
+      "mode": "integration"
+    }
+  ]
+}
