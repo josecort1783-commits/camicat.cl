@@ -3,7 +3,7 @@ import { WebpayTestError, TEST_AMOUNT, testConfig, makeTestIdentity, signTestSta
 const staffEmails = new Set((process.env.CAMICAT_STAFF_EMAILS || '').split(',').map(email => email.trim().toLowerCase()).filter(Boolean));
 const noStore={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'};
 const json=(data,status=200)=>Response.json(data,{status,headers:noStore});
-async function approvedStaff(request,fetcher){
+export async function approvedStaff(request,fetcher){
  const auth=request.headers.get('Authorization')||'';
  if(!/^Bearer [\w.-]{40,4096}$/.test(auth))return false;
  const headers={apikey:SUPABASE_KEY,Authorization:auth};

@@ -32,6 +32,25 @@ export function createWebpayTestTools(client){
   const r=await fetch('/api/webpay-test',{method,headers:{Authorization:'Bearer '+data.session.access_token,...(method==='POST'?{'Content-Type':'application/json'}:{})},...(method==='POST'?{body:JSON.stringify({action:'create_test'})}:{}),cache:'no-store',signal:AbortSignal.timeout(25000)});
   const result=await r.json().catch(()=>null);if(!r.ok)throw Error(errors[result?.code]||'No pudimos preparar la prueba. No se creó una venta.');return result;
  }
+ const validation=$('validationPay');
+ if(validation) validation.onclick=async()=>{
+  if(!access||validation.disabled)return;
+  const active=generation;
+  validation.disabled=true;
+  const message=$('validationMessage');
+  try {
+   const {data}=await client.auth.getSession();
+   if(active!==generation||!data.session) return;
+   const response=await fetch('/api/validation-pay',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token}});
+   const result=await response.json();
+   if(active!==generation)return;
+   if(!response.ok)throw Error(result.message);
+   if(result.url!=='https://webpay3g.transbank.cl/webpayserver/initTransaction'||!/^[a-f0-9]{64}$/i.test(result.token))throw Error('Respuesta de pago inválida.');
+   const form=document.createElement('form'), token=document.createElement('input');
+   form.method='POST';form.action=result.url;token.type='hidden';token.name='token_ws';token.value=result.token;
+   form.append(token);document.body.append(form);form.submit();form.remove();
+  }catch(error){message.textContent=error.message;}finally{validation.disabled=false;}
+ };
  check.onclick=async()=>{
   if(!access||busy)return;const g=generation;busy=true;sync();status.textContent='Comprobando la conexión segura…';
   try{const result=await request('GET');if(g!==generation)return;ready=result.enabled===true&&result.mode==='integration'&&result.amount===1000;status.textContent=ready?'Webpay de pruebas preparado. No uses tarjetas reales.':'La conexión aún no está preparada para pruebas.';}
