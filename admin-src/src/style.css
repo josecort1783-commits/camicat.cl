@@ -238,3 +238,5 @@ body[data-staff-panel=reset] > #staffResetGate {display:grid}
 }
 
 .webpay-validation-token{display:block;overflow-wrap:anywhere;margin-bottom:.6rem;font-size:.875rem}#webpayTokenReceipts li{margin:1rem 0}#webpayTokenReceipts[hidden]{display:none!important}
+
+#validationPay { min-height:48px; margin-block:14px 8px }

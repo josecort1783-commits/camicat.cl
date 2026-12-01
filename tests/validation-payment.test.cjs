@@ -15,10 +15,11 @@ const request = () => new Request(origin + '/api/validation-pay', {
 });
 const response = data => Response.json(data);
 
-function gatewayMock({create, attach, row, status} = {}) {
+function gatewayMock({create, attach, row, status, expired=false} = {}) {
   const operations = [];
   let order = row;
   let creates = 0;
+  let commits = 0;
   const fetcher = async (url, options = {}) => {
     if (url.includes('/auth/v1/user')) {
       return response({id: userId, email: 'tech@example.invalid', email_confirmed_at: '2026-01-01'});
@@ -28,11 +29,17 @@ function gatewayMock({create, attach, row, status} = {}) {
       const body = JSON.parse(options.body);
       operations.push(body.operation);
       if (body.operation === 'start') {
-        order ||= {buy_order: body.reference, session_id: sessionId, state: 'creating', token: null};
+        if(!order||order.state==='failed') order={buy_order: body.reference, session_id: sessionId, state: 'creating', token: null};
       }
       if (body.operation === 'attach') {
         order = {...order, state: 'open', token: body.gateway_token};
         if (attach) return attach(order);
+      }
+      if (body.operation === 'expire' && expired && !order.commit_started_at) order.state='failed';
+      if (body.operation === 'claim') {
+        const claimed=!order.commit_started_at && order.state==='open';
+        if(claimed) order.commit_started_at=new Date().toISOString();
+        return response({...order,commit_claimed:claimed});
       }
       if (body.operation === 'release' && order.state === 'creating') order.state = 'failed';
       if (body.operation === 'paid') order.state = 'paid';
@@ -49,13 +56,17 @@ function gatewayMock({create, attach, row, status} = {}) {
       assert.equal(new URL(body.return_url).origin, origin);
       return create ? create() : response({url: checkout + '', token});
     }
+    if(options.method==='PUT') {
+      commits++;
+      return response({buy_order:order.buy_order,session_id:order.session_id,amount:50,status:'AUTHORIZED',response_code:0,authorization_code:'1234'});
+    }
     assert.equal(options.method, 'GET');
     return response({
       buy_order: order.buy_order, session_id: order.session_id,
       amount: 50, status: 'INITIALIZED', ...status
     });
   };
-  return {fetcher, operations, order: () => order, creates: () => creates};
+  return {fetcher, operations, order: () => order, creates: () => creates, commits: () => commits};
 }
 
 async function runWith(mock, fn) {
@@ -136,7 +147,7 @@ test('retry resumes an existing unpaid token without creating another transactio
     assert.equal(result.status, 200);
     assert.deepEqual(await result.json(), {url: checkout, token});
     assert.equal(mock.creates(), 0);
-    assert.deepEqual(mock.operations, ['start']);
+    assert.deepEqual(mock.operations, ['start', 'expire']);
   });
 });
 
@@ -150,5 +161,64 @@ test('already approved transaction is recorded and blocks a second purchase', as
     assert.equal(mock.order().state, 'paid');
     assert.equal(mock.creates(), 0);
     assert.deepEqual(mock.operations, ['start', 'paid']);
+  });
+});
+
+test('expired initialized checkout is retired before a new transaction is created', async () => {
+  const mock=gatewayMock({
+    row:{buy_order:'CV'+'c'.repeat(20),session_id:sessionId,state:'open',token},
+    expired:true
+  });
+  await runWith(mock, async ({start}) => {
+    const result=await start(request());
+    assert.equal(result.status,200);
+    assert.equal(mock.creates(),1);
+    assert.deepEqual(mock.operations,['start','expire','start','attach']);
+    assert.notEqual(mock.order().buy_order,'CV'+'c'.repeat(20));
+  });
+});
+
+test('expiry never replaces an in-flight commit', async () => {
+  const mock=gatewayMock({
+    row:{buy_order:'CV'+'c'.repeat(20),session_id:sessionId,state:'open',token,commit_started_at:'2026-01-01'},
+    expired:true
+  });
+  await runWith(mock, async ({start}) => {
+    assert.equal((await start(request())).status,409);
+    assert.equal(mock.creates(),0);
+    assert.equal(mock.order().state,'open');
+  });
+});
+
+test('duplicate callbacks can claim the commit only once', async () => {
+  const ref='CV'+'c'.repeat(20);
+  const mock=gatewayMock({row:{buy_order:ref,session_id:sessionId,state:'open',token,commit_started_at:'2026-01-01'}});
+  await runWith(mock,async ({finish})=>{
+    const result=await finish(new Request(origin+'/api/validation-return?order='+ref+'&token_ws='+token));
+    assert.match(await result.text(),/verificando/);
+    assert.deepEqual(mock.operations,['lookup','claim']);
+  });
+});
+
+test('bank cancellation only reads the provider status', async () => {
+  const ref='CV'+'c'.repeat(20);
+  const mock=gatewayMock({row:{buy_order:ref,session_id:sessionId,state:'open',token}});
+  await runWith(mock,async ({finish})=>{
+    await finish(new Request(origin+'/api/validation-return?order='+ref+'&TBK_TOKEN='+token));
+    assert.deepEqual(mock.operations,['lookup']);
+  });
+});
+
+test('successful callback claims and confirms the payment once, including repeated reloads', async () => {
+  const ref='CV'+'c'.repeat(20);
+  const mock=gatewayMock({row:{buy_order:ref,session_id:sessionId,state:'open',token}});
+  await runWith(mock,async ({finish})=>{
+    for(let repeat=0;repeat<2;repeat++) {
+      const result=await finish(new Request(origin+'/api/validation-return?order='+ref+'&token_ws='+token));
+      assert.match(await result.text(),/Pago real de \$50 registrado/);
+    }
+    assert.equal(mock.order().state,'paid');
+    assert.equal(mock.commits(),1);
+    assert.deepEqual(mock.operations,['lookup','claim','paid','lookup']);
   });
 });

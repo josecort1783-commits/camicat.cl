@@ -1,9 +1,11 @@
 export function createWebpayTestTools(client){
  const $=id=>document.getElementById(id),check=$('webpayTestCheck'),start=$('webpayTestStart'),status=$('webpayTestStatus');
  if(!check||!start||!status)return {connect(){}};
- let access=null,generation=0,busy=false,ready=false;
+ const validation=$('validationPay');
+ let access=null,generation=0,busy=false,ready=false,validationPending=false;
+ let validationForm=null;
  const errors={staff_only:'Tu sesión no permite realizar esta prueba. Entra nuevamente con tu cuenta autorizada.',test_disabled:'Las pruebas de Webpay están desactivadas.',test_not_configured:'Falta configurar la conexión de pruebas en el servidor.',integration_only:'La herramienta solo permite el ambiente de integración.',provider_unavailable:'No pudimos conectar con Webpay. Intenta nuevamente; no se creó una venta.'};
- const sync=()=>{check.disabled=!access||busy;start.disabled=!access||busy||!ready;};
+ const sync=()=>{check.disabled=!access||busy||validationPending;start.disabled=!access||busy||validationPending||!ready;if(validation)validation.disabled=!access||busy||validationPending;};
  const tab=document.defaultView, last=$('webpayLastOrder'), copy=$('webpayCopy');
  const storageKey=id=>'camicat.webpay.last-order.'+id;
  function showLastOrder(order){
@@ -24,7 +26,7 @@ export function createWebpayTestTools(client){
  };
  tab.addEventListener('pageshow',event=>{
   if(!event.persisted||!access)return;
-  ++generation;busy=false;ready=false;restoreOrder();sync();
+  ++generation;busy=false;ready=false;validationPending=false;validationForm?.remove();validationForm=null;restoreOrder();sync();
   status.textContent='Volviste al panel. Si no viste un comprobante, no des la prueba por aprobada. Comprueba la conexión para iniciar otro intento.';
  });
  async function request(method){
@@ -32,25 +34,34 @@ export function createWebpayTestTools(client){
   const r=await fetch('/api/webpay-test',{method,headers:{Authorization:'Bearer '+data.session.access_token,...(method==='POST'?{'Content-Type':'application/json'}:{})},...(method==='POST'?{body:JSON.stringify({action:'create_test'})}:{}),cache:'no-store',signal:AbortSignal.timeout(25000)});
   const result=await r.json().catch(()=>null);if(!r.ok)throw Error(errors[result?.code]||'No pudimos preparar la prueba. No se creó una venta.');return result;
  }
- const validation=$('validationPay');
  if(validation) validation.onclick=async()=>{
-  if(!access||validation.disabled)return;
+  if(!access||busy||validationPending)return;
   const active=generation;
-  validation.disabled=true;
+  validationPending=true;
+  sync();
+  let submitted=false;
   const message=$('validationMessage');
   message.textContent='Preparando el pago seguro de $50…';
   try {
-   const {data}=await client.auth.getSession();
-   if(active!==generation||!data.session) return;
+   const {data,error}=await client.auth.getSession();
+   if(active!==generation) return;
+   if(error||!data.session?.access_token)throw Error(errors.staff_only);
    const response=await fetch('/api/validation-pay',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store',signal:AbortSignal.timeout(35000)});
    const result=await response.json();
    if(active!==generation)return;
    if(!response.ok)throw Error(result.message);
    if(result.url!=='https://webpay3g.transbank.cl/webpayserver/initTransaction'||!/^[a-f0-9]{64}$/i.test(result.token))throw Error('Respuesta de pago inválida.');
    const form=document.createElement('form'), token=document.createElement('input');
-   form.method='POST';form.action=result.url;token.type='hidden';token.name='token_ws';token.value=result.token;
-   form.append(token);document.body.append(form);form.submit();form.remove();
-  }catch(error){message.textContent=error.name==='TimeoutError'?'La conexión tardó demasiado. Puedes volver a comprobar el pago.':error.message;}finally{validation.disabled=false;}
+   form.method='POST';form.action=result.url;form.target='_self';form.hidden=true;
+   token.type='hidden';token.name='token_ws';token.value=result.token;
+   form.append(token);document.body.append(form);
+   validationForm=form;
+   message.textContent='Abriendo Webpay para pagar $50…';
+   form.submit();
+   submitted=true;
+  }catch(error){message.textContent=error.name==='TimeoutError'?'La conexión tardó demasiado. Puedes volver a comprobar el pago.':error.message;}finally{
+   if(active===generation&&!submitted){validationPending=false;validationForm?.remove();validationForm=null;sync();}
+  }
  };
  check.onclick=async()=>{
   if(!access||busy)return;const g=generation;busy=true;sync();status.textContent='Comprobando la conexión segura…';
@@ -78,5 +89,6 @@ export function createWebpayTestTools(client){
  };
  return {connect(user){++generation;
   if(access&&access.id!==user?.id){try{tab.sessionStorage.removeItem(storageKey(access.id));}catch{}}
+  validationPending=false;validationForm?.remove();validationForm=null;
   access=user;restoreOrder();ready=false;busy=false;status.textContent=user?'Comprueba la conexión antes de abrir el pago simulado.':'Inicia sesión para comprobar la conexión de pruebas.';sync();}};
 }

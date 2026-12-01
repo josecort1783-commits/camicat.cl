@@ -57,11 +57,22 @@ export async function start(request) {
     let order=await ledger('start',reference);
     if(order.state==='open') {
       stage='provider_status';
-      const state=await record(await provider('GET',order.token),order);
-      if(state==='failed') return reply('El intento anterior terminó. Puedes iniciar otro.',409);
+      const remote=await provider('GET',order.token);
+      const state=await record(remote,order);
       if(state==='paid') return reply('Pago ya registrado. Orden '+order.buy_order,409);
-    } else if(order.state==='paid') return reply('Pago ya registrado. Orden '+order.buy_order,409);
-    else {
+      if(state==='failed') {
+        order=await ledger('start',reference);
+      } else {
+        if(remote.status!=='INITIALIZED') return reply('Estamos verificando el resultado del pago. Revisa el estado antes de reintentar.',409);
+        // Expiry and commit claims use conditional updates on the same database row.
+        // A callback already confirming a payment prevents a replacement purchase.
+        order=await ledger('expire',order.buy_order,order.token);
+        if(order.state==='failed') order=await ledger('start',reference);
+      }
+    }
+    if(order.state==='paid') return reply('Pago ya registrado. Orden '+order.buy_order,409);
+    if(order.commit_started_at) return reply('Estamos verificando el resultado del pago. Revisa el estado antes de reintentar.',409);
+    if(order.state!=='open') {
       if(order.state!=='creating') throw Error('Invalid order');
       if(order.buy_order!==reference) return reply('Estamos preparando el pago. Espera unos segundos y vuelve a intentarlo.',409);
       ownsCreation=true;
@@ -103,6 +114,10 @@ export async function finish(request) {
       let result=await provider('GET',token);
       if(!matches(result,order)) throw Error('Mismatch');
       if(!cancel && result.status==='INITIALIZED') {
+        const claim=await ledger('claim',ref,token);
+        if(!claim.commit_claimed) {
+          return receipt(claim.state==='paid'?'Gracias. Pago real de $50 registrado para la orden '+ref+'.':'Estamos verificando este pago. Consulta el estado en el panel antes de reintentar.');
+        }
         try {result=await provider('PUT',token);} catch {result=await provider('GET',token);}
       }
       state=await record(result,order);

@@ -82,6 +82,15 @@ test('production validation reports progress, prevents simultaneous clicks and a
   global.fetch=async()=>Response.json({url:'https://webpay3g.transbank.cl/webpayserver/initTransaction',token:'a'.repeat(64)});
   await button.onclick();
   assert.equal(submitted,1);
+  assert.equal(button.disabled,true);
+  const form=document.querySelector('form[action="https://webpay3g.transbank.cl/webpayserver/initTransaction"]');
+  assert.ok(form?.isConnected);
+  assert.equal(form.target,'_self');
+  await button.onclick();
+  assert.equal(submitted,1);
+  dom.window.dispatchEvent(new dom.window.PageTransitionEvent('pageshow',{persisted:true}));
+  assert.equal(button.disabled,false);
+  assert.equal(form.isConnected,false);
  } finally {
   Object.assign(global,previous);
   dom.window.close();
