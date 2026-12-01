@@ -1,6 +1,6 @@
 import { SUPABASE_URL, SUPABASE_KEY, STORE_URL } from '../admin-src/src/config.js';
 import { WebpayTestError, TEST_AMOUNT, testConfig, makeTestIdentity, signTestState, verifyTestState, createTestClient, completeTest } from './webpay-integration.mjs';
-const staffEmails=new Set(['josecort1783@gmail.com','juanabulnes3@gmail.com']);
+const staffEmails = new Set((process.env.CAMICAT_STAFF_EMAILS || '').split(',').map(email => email.trim().toLowerCase()).filter(Boolean));
 const noStore={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'};
 const json=(data,status=200)=>Response.json(data,{status,headers:noStore});
 async function approvedStaff(request,fetcher){

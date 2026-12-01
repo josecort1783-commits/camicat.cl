@@ -28,6 +28,16 @@ async function staff(req) {
  let user;
  try {user=await call('/auth/v1/user',{bearer:value.slice(7)});} catch {return null;}
  if(!user?.id||!user.email_confirmed_at) return null;
+ // Auth validated this exact bearer above. Require step-up after enrollment.
+ if (user.factors?.some(factor => factor.status === 'verified')) {
+   try {
+     const payload = value.slice(7).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+     if (JSON.parse(atob(payload)).aal !== 'aal2') return null;
+   } catch {
+     return null;
+   }
+ }
+
  const [member]=await db('camicat_admin_members','?select=panel_label&user_id=eq.'+encodeURIComponent(user.id));
  const [policy]=await db('camicat_order_staff_policy','?select=can_read_audit&email=eq.'+encodeURIComponent(user.email?.toLowerCase()||''));
  return member&&policy?{id:user.id,label:member.panel_label,audit:policy.can_read_audit}:null;

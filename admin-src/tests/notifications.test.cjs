@@ -5,13 +5,18 @@ const {createHash}=require('node:crypto');
 const source=()=>import('../../supabase/functions/camicat-orders/notifications.mjs');
 const order={id:'11111111-1111-4111-8111-111111111111',public_number:'CAM-TEST',customer_name:'Prueba <script>',customer_email:'cliente@example.invalid',kind:'catalogo',status:'recibido',items:[{quantity:2,name:'Flor dorada'}],delivery:'envio',commune:'Rancagua',region:'O’Higgins',estimate:29980,total:null,note:'Para regalo'};
 test('API exige correo confirmado, membresía y política privada; auditoría conserva su permiso',async()=>{
- const {runInNewContext}=require('node:vm');let handler,member=true,allowed=true,confirmed=true;
+ const {runInNewContext}=require('node:vm');let handler,member=true,allowed=true,confirmed=true,factors=[];
  const code=readFileSync('../supabase/functions/camicat-orders/index.js','utf8').replace(/^import[^\n]+\n/,'');
- runInNewContext(code,{Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.example.invalid':'test'},serve:f=>{handler=f;}},createMailer:()=>({configured:false,summary:async()=>[]}),Response,TextDecoder,TextEncoder,AbortSignal,
-  fetch:async path=>new Response(JSON.stringify(path.includes('/auth/v1/user')?{id:order.id,email:'staff@example.invalid',email_confirmed_at:confirmed?'2026-01-01':null}:path.includes('camicat_admin_members')?(member?[{panel_label:'Equipo de prueba'}]:[]):path.includes('camicat_order_staff_policy')?(allowed?[{can_read_audit:true}]:[]):[]),{status:200})});
- const request=action=>new Request('https://test.example.invalid',{method:'POST',headers:{Origin:'https://www.camicat.cl',Authorization:'Bearer '+'a'.repeat(50)},body:JSON.stringify({action})});
+ runInNewContext(code,{Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.example.invalid':'test'},serve:f=>{handler=f;}},atob,createMailer:()=>({configured:false,summary:async()=>[]}),Response,TextDecoder,TextEncoder,AbortSignal,
+  fetch:async path=>new Response(JSON.stringify(path.includes('/auth/v1/user')?{factors,id:order.id,email:'staff@example.invalid',email_confirmed_at:confirmed?'2026-01-01':null}:path.includes('camicat_admin_members')?(member?[{panel_label:'Equipo de prueba'}]:[]):path.includes('camicat_order_staff_policy')?(allowed?[{can_read_audit:true}]:[]):[]),{status:200})});
+ const request=(action,token='a'.repeat(50))=>new Request('https://test.example.invalid',{method:'POST',headers:{Origin:'https://www.camicat.cl',Authorization:'Bearer '+token},body:JSON.stringify({action})});
  assert.equal((await handler(request('staff-list'))).status,200);
  assert.equal((await (await handler(request('staff-list'))).json()).actor.audit,true);
+ factors=[{status:'verified'}];
+ const bearer=aal=>'header.'+Buffer.from(JSON.stringify({aal})).toString('base64url')+'.'+'x'.repeat(40);
+ assert.equal((await handler(request('staff-list',bearer('aal1')))).status,401);
+ assert.equal((await handler(request('staff-list',bearer('aal2')))).status,200);
+ factors=[];
  allowed=false;assert.equal((await handler(request('staff-list'))).status,401);
  allowed=true;member=false;assert.equal((await handler(request('staff-list'))).status,401);
  member=true;confirmed=false;assert.equal((await handler(request('staff-list'))).status,401);

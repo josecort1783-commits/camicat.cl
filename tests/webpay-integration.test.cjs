@@ -1,3 +1,4 @@
+process.env.CAMICAT_STAFF_EMAILS = 'tech@example.invalid,owner@example.invalid';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const core = import('../server/webpay-integration.mjs');
@@ -9,7 +10,7 @@ const tx=(overrides={})=>({buy_order:identity.buyOrder,session_id:identity.sessi
 const reply=(data,status=200)=>Response.json(data,{status});
 const bearer='Bearer '+Buffer.from('{}').toString('base64url')+'.'+Buffer.from(JSON.stringify({aal:'aal2'})).toString('base64url')+'.'+'a'.repeat(40);
 const uid='11111111-1111-4111-8111-111111111111';
-const staffFetch=async(url)=> url.includes('/auth/v1/user')?reply({id:uid,email:'josecort1783@gmail.com',email_confirmed_at:'2026-01-01'}):reply([{user_id:uid}]);
+const staffFetch=async(url)=> url.includes('/auth/v1/user')?reply({id:uid,email:'tech@example.invalid',email_confirmed_at:'2026-01-01'}):reply([{user_id:uid}]);
 test('configuration fails closed outside explicit sandbox',async()=>{
  const {testConfig}=await core;
  assert.throws(()=>testConfig({}),/test_disabled/);
@@ -67,7 +68,7 @@ test('test endpoint requires authenticated staff, canonical origin and valid mem
 });
 test('verified MFA factor also requires an aal2 session',async()=>{
  const {startWebpayTest}=await handlers;
- const fetcher=async()=>reply({id:uid,email:'josecort1783@gmail.com',email_confirmed_at:'today',factors:[{status:'verified'}]});
+ const fetcher=async()=>reply({id:uid,email:'tech@example.invalid',email_confirmed_at:'today',factors:[{status:'verified'}]});
  const low='Bearer '+Buffer.from('{}').toString('base64url')+'.'+Buffer.from(JSON.stringify({aal:'aal1'})).toString('base64url')+'.'+'a'.repeat(40);
  assert.equal((await startWebpayTest(new Request(origin+'/api/webpay-test',{headers:{Authorization:low}}),{env,fetcher})).status,401);
 });

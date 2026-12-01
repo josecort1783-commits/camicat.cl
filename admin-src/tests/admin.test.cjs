@@ -1,3 +1,4 @@
+process.env.CAMICAT_STAFF_EMAILS = 'tech@example.invalid,owner@example.invalid';
 const {test}=require('node:test');const assert=require('node:assert/strict');const {readFileSync}=require('node:fs');const {JSDOM}=require('jsdom');const {build}=require('esbuild');
 let bundle;
 async function setup(storage={},cloud=null,staffOnly=false,url='https://admin.example'){
@@ -231,20 +232,20 @@ test('recovery API rejects unlisted emails before contacting Supabase',async()=>
  let providerCalls=0;
  const fetcher=async()=>{providerCalls++;return new Response('{}');};
  const denied=await requestStaffRecovery(request('visitor@example.test'),fetcher);
- assert.equal(denied.status,403);
- assert.deepEqual(await denied.json(),{code:'staff_only'});
+ assert.equal(denied.status,200);
+ assert.deepEqual(await denied.json(),{accepted:true});
  assert.equal(providerCalls,0);
- assert.equal((await requestStaffRecovery(request('josecort1783@gmail.com','https://example.test'),fetcher)).status,403);
+ assert.equal((await requestStaffRecovery(request('tech@example.invalid','https://example.test'),fetcher)).status,403);
  assert.equal(providerCalls,0);
- const allowed=await requestStaffRecovery(request('  JOSECORT1783@gmail.com '),async(url,options)=>{
+ const allowed=await requestStaffRecovery(request('  tech@example.invalid '),async(url,options)=>{
   assert.equal(url.pathname,'/auth/v1/recover');
   assert.equal(url.searchParams.get('redirect_to'),'https://www.camicat.cl/admin');
-  assert.deepEqual(JSON.parse(options.body),{email:'josecort1783@gmail.com'});
+  assert.deepEqual(JSON.parse(options.body),{email:'tech@example.invalid'});
   return new Response('{}');
  });
  assert.equal(allowed.status,200);
- const limited=await requestStaffRecovery(request('juanabulnes3@gmail.com'),async()=>new Response('{}',{status:429}));
- assert.equal(limited.status,429);
+ const limited=await requestStaffRecovery(request('owner@example.invalid'),async()=>new Response('{}',{status:429}));
+ assert.equal(limited.status,200);
  const b=await setup({},null,true),{$,w}=b;
  $('#staffLogin').click();$('#staffReset').click();$('#staffRecoveryEmail').value='visitor@example.test';
  w.__resetError={status:403,code:'staff_only'};

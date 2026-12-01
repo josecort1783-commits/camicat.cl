@@ -1,6 +1,6 @@
 import { SUPABASE_KEY, SUPABASE_URL, STORE_URL } from '../admin-src/src/config.js';
 
-const staffEmails = new Set(['josecort1783@gmail.com', 'juanabulnes3@gmail.com']);
+const staffEmails = new Set((process.env.CAMICAT_STAFF_EMAILS || '').split(',').map(email => email.trim().toLowerCase()).filter(Boolean));
 const headers = { 'Cache-Control': 'no-store' };
 
 function result(status, code) {
@@ -26,7 +26,7 @@ export async function requestStaffRecovery(request, fetcher = fetch) {
   }
 
   const email = typeof payload?.email === 'string' ? payload.email.trim().toLowerCase() : '';
-  if (!staffEmails.has(email)) return result(403, 'staff_only');
+  if (!staffEmails.has(email)) return result(200);
 
   const recover = new URL('/auth/v1/recover', SUPABASE_URL);
   recover.searchParams.set('redirect_to', STORE_URL + '/admin');
@@ -37,15 +37,11 @@ export async function requestStaffRecovery(request, fetcher = fetch) {
       body: JSON.stringify({ email }),
       signal: AbortSignal.timeout(8500),
     });
-    if (response.ok) return result(200);
-    if (response.status === 429) return result(429, 'recovery_rate_limit');
-    if (response.status === 504) return result(504, 'recovery_timeout');
-    return result(502, 'recovery_unavailable');
-  } catch (error) {
-    return error?.name === 'TimeoutError'
-      ? result(504, 'recovery_timeout')
-      : result(502, 'recovery_unavailable');
+    if (!response.ok) console.warn('staff_recovery_provider_status', response.status);
+  } catch {
+    console.warn('staff_recovery_provider_unavailable');
   }
+  return result(200);
 }
 
 export default { fetch: request => requestStaffRecovery(request) };
