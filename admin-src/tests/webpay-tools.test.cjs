@@ -45,3 +45,45 @@ test('un segundo toque o volver atrás no crea otra orden; salir elimina la refe
   ui.connect(null);assert.equal(get('webpayLastOrder').hidden,true);assert.equal(dom.window.sessionStorage.length,0);
  }finally{Object.assign(global,previous);dom.window.close();}
 });
+
+test('production validation reports progress, prevents simultaneous clicks and allows retry after failure', async () => {
+ const {createWebpayTestTools} = await modulePromise;
+ const dom = new JSDOM('<p id="webpayTestStatus"></p><button id="webpayTestCheck"></button><button id="webpayTestStart"></button><button id="validationPay"></button><p id="validationMessage"></p>', {url:'https://www.camicat.cl/admin'});
+ const previous = {document:global.document,fetch:global.fetch};
+ global.document = dom.window.document;
+ try {
+  const ui = createWebpayTestTools({auth:{getSession:async()=>({data:{session:{access_token:'test-session'}}})}});
+  const button = document.getElementById('validationPay');
+  const message = document.getElementById('validationMessage');
+  let release, calls = 0, submitted = 0;
+  global.fetch = async (url, options) => {
+   assert.equal(url,'/api/validation-pay');
+   assert.equal(options.cache,'no-store');
+   assert.ok(options.signal);
+   calls++;
+   return new Promise(resolve => {release=()=>resolve(Response.json({message:'Vuelve a intentarlo.'},{status:503}));});
+  };
+  dom.window.HTMLFormElement.prototype.submit = function() {
+   submitted++;
+   assert.equal(this.action,'https://webpay3g.transbank.cl/webpayserver/initTransaction');
+   assert.equal(this.querySelector('[name=token_ws]').value,'a'.repeat(64));
+  };
+  ui.connect({id:'staff'});
+  const pending=button.onclick();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(message.textContent,/Preparando el pago/);
+  assert.equal(button.disabled,true);
+  await button.onclick();
+  assert.equal(calls,1);
+  release();
+  await pending;
+  assert.equal(button.disabled,false);
+  assert.match(message.textContent,/Vuelve a intentarlo/);
+  global.fetch=async()=>Response.json({url:'https://webpay3g.transbank.cl/webpayserver/initTransaction',token:'a'.repeat(64)});
+  await button.onclick();
+  assert.equal(submitted,1);
+ } finally {
+  Object.assign(global,previous);
+  dom.window.close();
+ }
+});

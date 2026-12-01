@@ -38,10 +38,11 @@ export function createWebpayTestTools(client){
   const active=generation;
   validation.disabled=true;
   const message=$('validationMessage');
+  message.textContent='Preparando el pago seguro de $50…';
   try {
    const {data}=await client.auth.getSession();
    if(active!==generation||!data.session) return;
-   const response=await fetch('/api/validation-pay',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token}});
+   const response=await fetch('/api/validation-pay',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store',signal:AbortSignal.timeout(35000)});
    const result=await response.json();
    if(active!==generation)return;
    if(!response.ok)throw Error(result.message);
@@ -49,7 +50,7 @@ export function createWebpayTestTools(client){
    const form=document.createElement('form'), token=document.createElement('input');
    form.method='POST';form.action=result.url;token.type='hidden';token.name='token_ws';token.value=result.token;
    form.append(token);document.body.append(form);form.submit();form.remove();
-  }catch(error){message.textContent=error.message;}finally{validation.disabled=false;}
+  }catch(error){message.textContent=error.name==='TimeoutError'?'La conexión tardó demasiado. Puedes volver a comprobar el pago.':error.message;}finally{validation.disabled=false;}
  };
  check.onclick=async()=>{
   if(!access||busy)return;const g=generation;busy=true;sync();status.textContent='Comprobando la conexión segura…';

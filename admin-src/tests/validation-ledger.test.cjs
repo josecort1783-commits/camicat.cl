@@ -1,0 +1,33 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {PGlite} = require('@electric-sql/pglite');
+
+test('validation creation recovers without releasing open or paid attempts', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec('create schema camicat_private; create role anon; create role authenticated;');
+    for (const file of ['20261201210000_validation_purchase.sql', '20261201233000_recover_validation_creation.sql']) {
+      await db.exec(readFileSync('../supabase/migrations/' + file, 'utf8'));
+    }
+    await db.exec("insert into camicat_private.validation_access values(true,encode(sha256(convert_to('test-secret','UTF8')),'hex'));");
+    const call = async (operation, reference, token = null) =>
+      (await db.query('select camicat_validation_order($1,$2,$3,$4) as result', ['test-secret', operation, reference, token])).rows[0].result;
+    await assert.rejects(db.query("select camicat_validation_order('wrong','start','foreign')"));
+    await db.exec("insert into camicat_private.validation_purchases(buy_order,session_id,created_at) values('stale',gen_random_uuid(),now()-interval '6 minutes');");
+    assert.equal((await call('start', 'first')).state, 'creating');
+    assert.equal((await db.query("select state from camicat_private.validation_purchases where buy_order='stale'")).rows[0].state, 'failed');
+    assert.equal((await call('start', 'second')).buy_order, 'first');
+    assert.equal((await call('release', 'second')).state, null);
+    assert.equal((await call('release', 'first')).state, 'failed');
+    assert.equal((await call('start', 'second')).buy_order, 'second');
+    await call('attach', 'second', 'gateway-token');
+    assert.equal((await call('release', 'second')).state, null);
+    assert.equal((await call('start', 'third')).state, 'open');
+    await call('paid', 'second', 'gateway-token');
+    assert.equal((await call('release', 'second')).state, null);
+    assert.equal((await call('start', 'third')).state, 'paid');
+    await db.exec("set role anon;");
+    await assert.rejects(db.query('select * from camicat_private.validation_purchases'));
+  } finally { await db.close(); }
+});

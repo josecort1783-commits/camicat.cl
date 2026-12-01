@@ -12,7 +12,11 @@ const reply = (message,status=200) => Response.json({message},{status,headers:no
 
 async function read(url,method,headers,body) {
   const res = await fetch(url,{method,headers:{...headers,'Content-Type':'application/json'},body:body && JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(9000)});
-  if (!res.ok) throw Error('Unavailable');
+  if (!res.ok) {
+    const error = Error('Upstream request failed');
+    error.status = res.status;
+    throw error;
+  }
   return res.json();
 }
 function ledger(operation,reference,gateway_token=null,approval=null) {
@@ -20,6 +24,14 @@ function ledger(operation,reference,gateway_token=null,approval=null) {
 }
 function provider(method,token='',body) {
   return read(api+(token?'/'+token:''),method,{'Tbk-Api-Key-Id':process.env.CAMICAT_WEBPAY_PROD_COMMERCE_CODE,'Tbk-Api-Key-Secret':process.env.CAMICAT_WEBPAY_PROD_API_KEY},body);
+}
+export function validCheckoutUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.href === checkout;
+  } catch {
+    return false;
+  }
 }
 export function matches(result,order) {
   return result.buy_order===order.buy_order && result.session_id===order.session_id && result.amount===50;
@@ -38,22 +50,39 @@ export async function start(request) {
   if (request.method!=='POST') return reply('Usa el panel de CamiCat.',405);
   if(request.headers.get('origin')!==STORE_URL || new URL(request.url).origin!==STORE_URL) return reply('Origen inválido.',403);
   if(!await approvedStaff(request,fetch)) return reply('Entra al panel para continuar.',401);
+  const reference='CV'+randomBytes(10).toString('hex');
+  let ownsCreation=false;
+  let stage='ledger_start';
   try {
-    const reference='CV'+randomBytes(10).toString('hex');
     let order=await ledger('start',reference);
     if(order.state==='open') {
+      stage='provider_status';
       const state=await record(await provider('GET',order.token),order);
       if(state==='failed') return reply('El intento anterior terminó. Puedes iniciar otro.',409);
       if(state==='paid') return reply('Pago ya registrado. Orden '+order.buy_order,409);
     } else if(order.state==='paid') return reply('Pago ya registrado. Orden '+order.buy_order,409);
     else {
-      if(order.buy_order!==reference) return reply('Hay una operación en preparación. Revisa antes de reintentar.',409);
+      if(order.state!=='creating') throw Error('Invalid order');
+      if(order.buy_order!==reference) return reply('Estamos preparando el pago. Espera unos segundos y vuelve a intentarlo.',409);
+      ownsCreation=true;
+      stage='provider_create';
       const result=await provider('POST','',{buy_order:reference,session_id:order.session_id,amount:50,return_url:STORE_URL+'/api/validation-return?order='+reference});
-      if(!tokenPattern.test(result.token)||result.url!==checkout) throw Error('Invalid checkout');
+      if(!tokenPattern.test(result.token)||!validCheckoutUrl(result.url)) throw Error('Invalid checkout');
+      stage='ledger_attach';
       order=await ledger('attach',reference,result.token);
+      if(order?.state!=='open'||order.token!==result.token) throw Error('Order not attached');
     }
     return Response.json({url:checkout,token:order.token},{headers:noStore});
-  } catch { return reply('No pudimos confirmar el inicio. Revisa el intento antes de volver a pagar.',503); }
+  } catch(error) {
+    // A creation with no stored token has never been handed to the cardholder.
+    // The database guard preserves an open or already paid attempt.
+    if(ownsCreation) {
+      try { await ledger('release',reference); }
+      catch { console.error('validation_release_failed'); }
+    }
+    console.error('validation_start_failed',{stage,status:error.status||null});
+    return reply('No pudimos abrir Webpay. Puedes volver a intentarlo. Si ya ingresaste tu tarjeta, revisa primero el estado del pago.',503);
+  }
 }
 function receipt(message) {
   return new Response('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Validación Webpay · CamiCat</title><link rel="stylesheet" href="/webpay-test-result.css"><main><h1>Validación Webpay</h1><p>'+message+'</p><a href="/admin#webpayTests">Volver al panel</a></main></html>',{headers:{...noStore,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'"}});
