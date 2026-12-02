@@ -27,7 +27,10 @@
   $('paymentTotal').textContent=o.total!==null?A.money(o.total):o.estimate!==null?A.money(o.estimate):'Por confirmar';
   $('paymentTotalNote').textContent=o.total!==null?'Incluye la entrega según las condiciones confirmadas por Camicat.':'Todavía no se cobrará este importe. Camicat confirma el total final antes de habilitar Webpay.';
   $('paymentForm').hidden=!data.canPay;$('paymentTrack').hidden=!paid||!data.trackingUrl;
-  document.querySelectorAll('.purchase-steps li').forEach(item=>item.removeAttribute('aria-current'));document.querySelectorAll('.purchase-steps li')[paid?2:1].setAttribute('aria-current','step');
+  const steps=document.querySelector('.purchase-steps');
+  if(paid&&!$('paymentFollowStep')){const step=A.node('li','3 ');step.id='paymentFollowStep';step.append(A.node('span','Seguimiento'));steps.append(step);}
+  if(!paid)$('paymentFollowStep')?.remove();
+  steps.querySelectorAll('li').forEach(item=>item.removeAttribute('aria-current'));steps.lastElementChild.setAttribute('aria-current','step');
   if(paid){
    settleCart(o,p);
    if(A.cap.test(token)&&A.list().some(item=>item.token===token))A.remember(token,o);

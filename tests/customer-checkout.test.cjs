@@ -116,3 +116,23 @@ test('tracking Edge API returns no shipment timeline until payment is approved',
  const denied=await handler(req());assert.equal(denied.status,409);assert.equal((await denied.json()).code,'payment_required');assert.equal(eventReads,0);
  payment_status='paid';const allowed=await handler(req());assert.equal(allowed.status,200);assert.equal((await allowed.json()).events[0].status,'pago_confirmado');assert.equal(eventReads,1);
 });
+
+test('the payment page only adds the tracking step, code and link after approval',async()=>{
+ const {JSDOM}=require('jsdom'),token='a'.repeat(64),html=readFileSync('public/pagar.html','utf8');
+ const dom=new JSDOM(html,{url:'https://www.camicat.cl/pagar.html#'+token,runScripts:'outside-only'}),w=dom.window,d=w.document;
+ const view={order:{public_number:'CAM-DEMO',kind:'catalogo',delivery:'envio',commune:'Machalí',region:'O’Higgins',status:'confirmado',items:[],total:19000,shipping_fee:4000,payment_status:'unpaid'},payment:{},canPay:true};
+ w.AbortSignal=AbortSignal;w.fetch=async()=>({ok:true,json:async()=>view});
+ w.eval(readFileSync('public/orders-common.js','utf8'));
+ w.eval(readFileSync('public/customer-payment.js','utf8'));
+ try{
+  await new Promise(setImmediate);
+  assert.equal(d.querySelector('#paymentFollowStep'),null);
+  assert.equal(d.querySelector('#paymentTrack').hidden,true);
+  assert.equal(d.querySelector('#paymentProof').hidden,true);
+  view.order.payment_status='paid';view.canPay=false;view.trackingUrl='/pedidos.html#'+token;
+  d.querySelector('#paymentRefresh').click();await new Promise(setImmediate);
+  assert.match(d.querySelector('#paymentFollowStep').textContent,/Seguimiento/);
+  assert.equal(d.querySelector('#paymentTrack').hidden,false);
+  assert.match(d.querySelector('#paymentProof').textContent,/Código de seguimientoCAM-DEMO/);
+ }finally{dom.window.close();}
+});
