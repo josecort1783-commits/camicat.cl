@@ -195,6 +195,24 @@ html{background:var(--rose-white)}body{background:#edf7f1;color:var(--ink)}main{
 @media(max-width:360px){#cartDialog .cart-fixed-head{padding:21px 16px 0}#cartDialog .cart-scroll{padding-inline:16px}#cartDialog .cart-line{grid-template-columns:48px minmax(0,1fr) 57px;gap:10px}#cartDialog .cart-line>img{width:48px;height:98px;border-radius:22px 22px 4px 4px}#cartDialog .cart-line h3{font-size:13px}#cartDialog .cart-line-total{font-size:11px}#cartDialog .cart-line p{font-size:9px}#cartDialog .cart-fixed-bottom{padding-inline:16px}.cart-delivery-buttons .ui-icon{display:none}.cart-delivery-buttons button{font-size:11px}#cartDialog .qty button{width:31px}#cartDialog .cart-save{font-size:9px}}
 @media(max-height:600px){#cartDialog .cart-fixed-head{padding-top:13px}#cartDialog .drawer-head .eyebrow{display:none}.cart-journey{padding-block:10px}#cartDialog .drawer-head h2{font-size:26px}#cartDialog .cart-fixed-bottom{padding-top:8px}#cartDialog .cart-totals>div{padding-block:2px}#cartDialog .grand-total{margin-top:4px;padding-top:6px!important}#cartDialog .grand-total b{font-size:20px}#cartDialog .cart-price-note{margin:3px 0 7px}#cartDialog .cart-keep-shopping{min-height:29px;padding:6px}#cartDialog #checkout{min-height:44px;padding-block:10px}}
 
+/* A quote has its own short, honest path, without skipped checkout steps. */
+#cartDialog #cartQuoteKicker{margin:9px 0 13px;font-size:.8125rem;line-height:1.35}
+#cartDialog #cartQuoteDestination{display:grid;gap:6px;margin:10px 0;color:inherit;font-size:.8125rem;font-weight:600}
+#cartDialog #cartQuoteDestination :is(select,input){display:block;width:100%;min-height:44px;font:inherit;font-size:1rem;color:#2c4838;background:#fbfaf5;border:1px solid #a9b7a4;border-radius:7px;padding:8px 10px}
+#cartDialog #cartQuoteOther{margin-top:4px}
+#cartDialog #cartQuote .ui-icon{flex:none;width:16px;height:16px}
+#cartDialog #cartQuoteNotice{margin:8px 0;font-size:.8125rem;line-height:1.35;padding:8px 11px}
+#cartDialog :is(#cartJourney,#cartQuoteKicker,#cartQuoteDestination,#cartSubtotalRow,.cart-price-note)[hidden],
+#cartDialog #cartQuoteOtherLabel[hidden]{display:none}
+#cartDialog #cartGrandTotal[hidden]{display:none}
+#cartDialog[data-quote] #cartQuoteNotice{border:0;background:none;color:inherit;padding:0}
+#cartDialog[data-quote] .cart-fixed-bottom{padding-block:12px max(8px,env(safe-area-inset-bottom))}
+#cartDialog[data-quote] .cart-delivery-total:last-of-type{border:0}
+@media(max-height:430px){
+ #cartDialog[data-quote] #cartQuoteKicker{margin:5px 0 8px}
+ #cartDialog[data-quote] .cart-fixed-bottom{padding-block:7px max(6px,env(safe-area-inset-bottom))}
+}
+
 
 /* Source: checkout-refined.css */
 /* Keep native choice controls out of text-field styling. */
@@ -2397,15 +2415,10 @@ body > header :is(#cartOpen,.two-page-link,.order-store-link,.staff-header-link)
 :root[data-jewel-scene] body .atelier-hero .folio-spread {grid-template-columns:minmax(0,1fr) 90px;gap:0;background:var(--intl-field)}
 :root[data-jewel-scene] body .atelier-hero .folio .atelier-portrait {height:clamp(320px,33vw,460px);margin:0;border:0;border-radius:0;box-shadow:none;isolation:isolate;background:var(--intl-field)}
 :root[data-jewel-scene] body .atelier-hero .folio .atelier-portrait img {transition:transform 520ms var(--intl-ease);transform-origin:var(--photo-x,50%) var(--photo-y,50%)}
-:root[data-jewel-scene] body .atelier-hero .folio .atelier-portrait.is-magnified img {transform:scale(1.65)!important;cursor:zoom-out}
 :root[data-jewel-scene] body .atelier-hero .folio-study {border-radius:0;background:var(--intl-field);padding:12px 5px}
 :root[data-jewel-scene] body .atelier-hero .folio-drawing {width:85px;max-width:100%}
 :root[data-jewel-scene] body .atelier-hero .folio-study-label {font-size:13px;color:var(--intl-ink)}
 :root[data-jewel-scene] body .atelier-hero .folio .portrait-open {border-radius:3px;min-height:44px;background:var(--intl-paper);color:var(--intl-ink);padding:9px 12px;font-size:14px}
-.atelier-photo-tools {display:flex;gap:14px;justify-content:space-between;align-items:center;padding:12px 24px 0}
-.atelier-photo-tools button {background:var(--intl-field);color:var(--intl-ink);border:0;border-radius:3px;min-height:44px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;flex-shrink:0}
-.atelier-photo-tools button[aria-pressed=true] {background:var(--intl-action);color:#fff7ef}
-.atelier-photo-tools>span {font-size:13px;line-height:1.45;color:var(--intl-ink);max-width:21ch}
 :root[data-jewel-scene] body .atelier-hero .folio-caption {grid-template-columns:minmax(0,1fr) minmax(0,.85fr);padding:18px 24px 24px;gap:18px;border:0}
 :root[data-jewel-scene] body .atelier-hero .folio-name>span {font-size:26px;line-height:1.15;color:var(--intl-ink)}
 :root[data-jewel-scene] body .atelier-hero .folio-name small,:root[data-jewel-scene] body .atelier-hero .folio .atelier-piece-note {font-size:14px;line-height:1.5;color:var(--intl-ink)}
@@ -2436,7 +2449,6 @@ body > header :is(#cartOpen,.two-page-link,.order-store-link,.staff-header-link)
 /* An entrance is played only after intersection; content never waits hidden. */
 @media (hover:hover) and (pointer:fine) {
  :root[data-jewel-scene] body #products .product-card:hover .product-view img {transform:scale(1.045)}
- .atelier-photo-tools button:hover {filter:brightness(.96)}
  :root[data-jewel-scene] body .atelier-hero-actions>.button:hover {transform:translateY(-2px)}
 }
 @media(max-width:760px) {
@@ -2462,8 +2474,6 @@ body > header :is(#cartOpen,.two-page-link,.order-store-link,.staff-header-link)
  :root[data-jewel-scene] body .atelier-hero .folio-spread {grid-template-columns:minmax(0,1fr) 68px}
  :root[data-jewel-scene] body .atelier-hero .folio .atelier-portrait {height:clamp(250px,78vw,440px)}
  :root[data-jewel-scene] body .atelier-hero .folio-study-label {font-size:13px}
- .atelier-photo-tools {padding:12px 18px 0;gap:10px;flex-wrap:wrap}
- .atelier-photo-tools>span {max-width:none;font-size:13px}
  :root[data-jewel-scene] body .atelier-hero .folio-caption {padding:16px 18px 22px;gap:12px;grid-template-columns:minmax(0,1fr)}
  :root[data-jewel-scene] body .atelier-hero .folio-name>span {font-size:25px}
  :root[data-jewel-scene] body .atelier-hero .folio .atelier-piece-note {margin:0}
@@ -2527,9 +2537,6 @@ body > header :is(#cartOpen,.two-page-link,.order-store-link,.staff-header-link)
 :root[data-jewel-scene] body .atelier-hero .folio-caption {padding:14px 22px 20px;grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}
 :root[data-jewel-scene] body .atelier-hero .folio-name>span {font-size:25px}
 :root[data-jewel-scene] body .atelier-hero .folio-name small,:root[data-jewel-scene] body .atelier-hero .folio .atelier-piece-note {font-size:13px}
-:root[data-jewel-scene] body .atelier-photo-tools {padding:10px 22px 0}
-:root[data-jewel-scene] body .atelier-photo-tools>span {font-size:13px;max-width:20ch}
-:root[data-jewel-scene] body .atelier-photo-tools button {font-size:13px;min-height:44px}
 :root[data-jewel-scene] body .atelier-hero :is(a,button):focus-visible {outline:3px solid var(--cinema-cream);outline-offset:4px}
 :root[data-jewel-scene] body .atelier-hero .folio button:focus-visible {outline:3px solid var(--intl-ink);outline-offset:-3px}
 /* A campaign banner made from existing catalog photography. */
@@ -2605,8 +2612,6 @@ body > header :is(#cartOpen,.two-page-link,.order-store-link,.staff-header-link)
  :root[data-jewel-scene] body .atelier-hero .folio-drawing {width:49px}
  :root[data-jewel-scene] body .atelier-hero .folio-study-label {font-size:13px;overflow-wrap:normal}
  :root[data-jewel-scene] body .atelier-hero .folio-caption {padding:14px 16px 20px;grid-template-columns:minmax(0,1fr);gap:8px}
- :root[data-jewel-scene] body .atelier-photo-tools {padding:8px 16px 0;gap:6px}
- :root[data-jewel-scene] body .atelier-photo-tools>span {max-width:100%}
  :root[data-jewel-scene] body .cinema-gift-note .catalog-welcome {display:block;padding:24px 20px}
  :root[data-jewel-scene] body .cinema-gift-note .catalog-welcome h3 {font-size:27px}
  :root[data-jewel-scene] body .cinema-gift-note .catalog-coupon {margin-top:20px}
@@ -2689,7 +2694,6 @@ body.brand-atelier .atelier-hero #surprise,body.brand-atelier .atelier-hero .ate
 :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs button img{display:none}
 :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs button[aria-selected=true]{background:var(--brand-action);color:#fff8ef}
 :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio-caption{grid-template-columns:1fr;padding:18px 22px;gap:6px}
-body.brand-atelier .atelier-photo-tools{padding:12px 22px 0}
 body.brand-atelier .atelier-wire-detail{display:none}
 body.brand-atelier :is(.detail-copy,.custom-main){color:var(--brand-ink)}
 body.brand-atelier .detail-facts{display:block;background:var(--brand-field);padding:16px 20px;margin:22px 0}
@@ -2727,7 +2731,6 @@ body.brand-atelier #personaliza .custom-review-actions>a{min-height:48px}
  :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs{padding:0 16px 14px;gap:6px}
  :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs button{padding:9px 10px;font-size:13px}
  :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio-caption{padding:16px}
- body.brand-atelier .atelier-photo-tools{padding:12px 16px 0;align-items:start}
  body.brand-atelier .detail-facts{padding:12px 14px}
  body.brand-atelier .detail-facts>div{grid-template-columns:95px minmax(0,1fr);gap:10px}
  :root[data-jewel-scene] body.brand-atelier #nuestra-historia.maker-story{grid-template-columns:minmax(0,1fr);gap:24px;padding:24px 18px}

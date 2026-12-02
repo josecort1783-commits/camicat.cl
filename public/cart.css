@@ -3,3 +3,21 @@
 @media(max-width:650px){#cartDialog{width:100vw;border:0}#cartDialog .cart-fixed-head{padding:23px 21px 0}#cartDialog .drawer-head h2{font-size:31px}#cartDialog .drawer-head .eyebrow{font-size:7px;letter-spacing:1.3px;margin-bottom:11px}.cart-journey{padding:17px 0;gap:7px}.cart-journey li{font-size:10px;gap:6px}#cartDialog .cart-scroll{padding:0 21px 18px}#cartDialog .cart-line{grid-template-columns:64px minmax(0,1fr) 62px;gap:11px;padding:20px 0}#cartDialog .cart-line>img{width:64px;height:110px;border-radius:26px 26px 4px 4px}#cartDialog .cart-line h3{font-size:14px}#cartDialog .cart-line p{font-size:9px;margin-bottom:10px}#cartDialog .qty button{width:33px;height:42px;min-width:30px}#cartDialog .qty input{width:30px;height:42px;font-size:16px}#cartDialog .cart-line-total{font-size:12px}#cartDialog .cart-save{font-size:10px;min-height:36px}#cartDialog .cart-line-actions .remove{width:44px;height:44px;min-width:44px;min-height:44px}#cartDialog .cart-fixed-bottom{padding:12px 21px max(7px,env(safe-area-inset-bottom))}#cartDialog .grand-total b{font-size:23px}.cart-delivery-buttons button{font-size:10px;min-height:48px;gap:5px}.cart-gift small{font-size:10px}#cartDialog .cart-benefit span{font-size:11px}#cartDialog .cart-benefit .text-link{min-height:40px;font-size:11px}.cart-undo{padding:9px 11px}.cart-undo p{font-size:10px}.cart-undo button{font-size:10px;min-height:44px}}
 @media(max-width:360px){#cartDialog .cart-fixed-head{padding:21px 16px 0}#cartDialog .cart-scroll{padding-inline:16px}#cartDialog .cart-line{grid-template-columns:48px minmax(0,1fr) 57px;gap:10px}#cartDialog .cart-line>img{width:48px;height:98px;border-radius:22px 22px 4px 4px}#cartDialog .cart-line h3{font-size:13px}#cartDialog .cart-line-total{font-size:11px}#cartDialog .cart-line p{font-size:9px}#cartDialog .cart-fixed-bottom{padding-inline:16px}.cart-delivery-buttons .ui-icon{display:none}.cart-delivery-buttons button{font-size:11px}#cartDialog .qty button{width:31px}#cartDialog .cart-save{font-size:9px}}
 @media(max-height:600px){#cartDialog .cart-fixed-head{padding-top:13px}#cartDialog .drawer-head .eyebrow{display:none}.cart-journey{padding-block:10px}#cartDialog .drawer-head h2{font-size:26px}#cartDialog .cart-fixed-bottom{padding-top:8px}#cartDialog .cart-totals>div{padding-block:2px}#cartDialog .grand-total{margin-top:4px;padding-top:6px!important}#cartDialog .grand-total b{font-size:20px}#cartDialog .cart-price-note{margin:3px 0 7px}#cartDialog .cart-keep-shopping{min-height:29px;padding:6px}#cartDialog #checkout{min-height:44px;padding-block:10px}}
+
+/* A quote has its own short, honest path, without skipped checkout steps. */
+#cartDialog #cartQuoteKicker{margin:9px 0 13px;font-size:.8125rem;line-height:1.35}
+#cartDialog #cartQuoteDestination{display:grid;gap:6px;margin:10px 0;color:inherit;font-size:.8125rem;font-weight:600}
+#cartDialog #cartQuoteDestination :is(select,input){display:block;width:100%;min-height:44px;font:inherit;font-size:1rem;color:#2c4838;background:#fbfaf5;border:1px solid #a9b7a4;border-radius:7px;padding:8px 10px}
+#cartDialog #cartQuoteOther{margin-top:4px}
+#cartDialog #cartQuote .ui-icon{flex:none;width:16px;height:16px}
+#cartDialog #cartQuoteNotice{margin:8px 0;font-size:.8125rem;line-height:1.35;padding:8px 11px}
+#cartDialog :is(#cartJourney,#cartQuoteKicker,#cartQuoteDestination,#cartSubtotalRow,.cart-price-note)[hidden],
+#cartDialog #cartQuoteOtherLabel[hidden]{display:none}
+#cartDialog #cartGrandTotal[hidden]{display:none}
+#cartDialog[data-quote] #cartQuoteNotice{border:0;background:none;color:inherit;padding:0}
+#cartDialog[data-quote] .cart-fixed-bottom{padding-block:12px max(8px,env(safe-area-inset-bottom))}
+#cartDialog[data-quote] .cart-delivery-total:last-of-type{border:0}
+@media(max-height:430px){
+ #cartDialog[data-quote] #cartQuoteKicker{margin:5px 0 8px}
+ #cartDialog[data-quote] .cart-fixed-bottom{padding-block:7px max(6px,env(safe-area-inset-bottom))}
+}

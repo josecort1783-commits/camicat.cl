@@ -16,14 +16,28 @@ function checkoutPricing(){
 function checkoutShippingLabel(shipping){return shipping===null?'Por confirmar':money(shipping);}
 function checkoutTotalLabel(shipping){return shipping===null?'Productos, sin despacho':'Total';}
 function checkoutLineMarkup(){return cartEntries().map(p=>`<div class="checkout-line"><img src="${p.image}" alt="${escapeHtml(p.name)}"><div><b>${escapeHtml(p.name)}</b><small>${p.qty} × ${money(p.price)}</small></div><strong>${money(p.qty*p.price)}</strong></div>`).join('');}
+function quoteDestination(){
+ const selection=$('#cartQuoteCommune').value;
+ return {commune:selection==='otra'?$('#cartQuoteOther').value.trim():selection,fee:['Rancagua','Machalí'].includes(selection)?4000:null};
+}
 function cartQuoteMessage(items){
- const mode=deliveryMode(),known=total(),commune=$('#customerCommune').value.trim();
- const fulfillment=mode==='envio'?'Despacho'+(commune?' a '+commune:' (indicar comuna)')+'. En Rancagua y Machalí cuesta '+money(4000)+'.':'Retiro en Requínoa.';
+ const mode=deliveryMode(),known=total(),{commune,fee}=quoteDestination();
+ const fulfillment=mode==='envio'?'Despacho'+(commune?' a '+commune:' (indicar comuna)')+': '+(fee===null?'valor por confirmar':money(fee))+'.':'Retiro en Requínoa.';
  return ['Hola Camicat, quisiera cotizar esta selección:',...items.map(p=>`• ${p.qty} × ${p.name}: ${p.price===0?(priceReference(p)?money(priceReference(p))+' referencial c/u (precio por confirmar)':'precio por confirmar'):money(p.price)+' c/u'}`),...(known?['Subtotal de piezas con precio publicado: '+money(known)+'.']:[]),fulfillment,...($('#isGift').checked?['Es para regalo.']:[]),'¿Me confirman el precio total y la disponibilidad?'].join('\n');
 }
 function renderCheckoutTotals(){
  const items=cartEntries(),quote=cartNeedsQuote(items),quoteLink=$('#cartQuote');
- const p=checkoutPricing();
+ const p=checkoutPricing(),quoting=items.length>0&&quote;
+ const destination=quoteDestination();
+ const shipping=quoting&&deliveryMode()==='envio'?destination.fee:p.shipping;
+ $('#cartDialog').toggleAttribute('data-quote',quoting);
+ $('#cartJourney').hidden=!items.length||quoting;
+ $('#cartQuoteKicker').hidden=!quoting;
+ $('#cartQuoteDestination').hidden=!quoting||deliveryMode()!=='envio';
+ $('#cartQuoteOtherLabel').hidden=$('#cartQuoteCommune').value!=='otra';
+ $('#cartGiftHint').hidden=quoting;
+ $('#cartSubtotalRow').hidden=quoting&&!p.subtotal;
+ $('#cartGrandTotal').hidden=quoting;
  $('#cartSubtotalLabel').textContent=quote?'Piezas con precio':'Subtotal';
  $('#cartTotalLabel').textContent=quote?'Total de la selección':'Total de productos';
  const references=items.reduce((sum,p)=>sum+priceReference(p)*p.qty,0),estimate=$('#cartReferenceSubtotal');
@@ -36,10 +50,11 @@ function renderCheckoutTotals(){
  $('#cartApplyWelcome').disabled=welcomeApplied;
  $('#cartApplyWelcome').hidden=welcomeApplied;$('#cartRemoveWelcome').hidden=!welcomeApplied;
  $('#cartBenefitText').textContent=welcomeApplied?`Tu bienvenida: ahorras ${money(p.discount)}.`:'Un detalle de bienvenida para ti.';
- $('#cartDeliveryTotal').textContent=checkoutShippingLabel(p.shipping);
- $('#cartDeliveryNote').textContent=p.shipping===null?'Rancagua y Machalí: '+money(4000)+'. Otras comunas: costo a confirmar antes de pagar.':p.shipping>0?'El despacho local está incluido en el total.':'Retiro gratis en Requínoa. Coordina el punto y el horario con Camicat.';
+ $('#cartDeliveryTotal').textContent=checkoutShippingLabel(shipping);
+ $('#cartDeliveryNote').textContent=shipping===null?'Rancagua y Machalí: '+money(4000)+'. Otras comunas: costo a confirmar antes de pagar.':shipping>0?(quoting?'Despacho local: '+money(shipping)+'.':'El despacho local está incluido en el total.'):'Retiro gratis en Requínoa. Coordina el punto y el horario con Camicat.';
  $$('.cart-delivery-buttons button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.cartDelivery===deliveryMode())));
  $('#cartIsGift').checked=$('#isGift').checked;
+ $('.cart-price-note').hidden=quoting;
  $('.cart-price-note').textContent=p.shipping===null?'Despacho no incluido hasta confirmar comuna.':p.shipping>0?'Incluye despacho local.':'Retiro gratuito por coordinar.';
  $('#orderSubtotal').textContent=money(p.subtotal);$('#orderDiscountRow').hidden=!welcomeApplied;$('#orderDiscount').textContent='−'+money(p.discount);$('#orderTotal').textContent=money(p.grandTotal);
  $('#orderShipping').textContent=checkoutShippingLabel(p.shipping);$('#orderTotalLabel').textContent=checkoutTotalLabel(p.shipping);
@@ -61,6 +76,8 @@ $$('input[name="deliveryMode"]').forEach(input=>input.onchange=syncDelivery);
 $('#customerCommune').addEventListener('input',renderCheckoutTotals);
 $('#customerRegion').addEventListener('change',renderCheckoutTotals);
 $$('[data-cart-delivery]').forEach(button=>button.onclick=()=>{$(`input[name="deliveryMode"][value="${button.dataset.cartDelivery}"]`).checked=true;syncDelivery();});
+$('#cartQuoteCommune').addEventListener('change',renderCheckoutTotals);
+$('#cartQuoteOther').addEventListener('input',renderCheckoutTotals);
 $('#cartIsGift').onchange=()=>{$('#isGift').checked=$('#cartIsGift').checked;$('#draftStatus').textContent='';renderCheckoutTotals();};
 $('#isGift').addEventListener('change',()=>{$('#cartIsGift').checked=$('#isGift').checked;renderCheckoutTotals();});
 $('#cartRemoveWelcome').onclick=()=>{$('#couponRemove').click();$('#cartLiveStatus').textContent='Descuento de bienvenida eliminado.';$('#cartApplyWelcome').focus({preventScroll:true});};

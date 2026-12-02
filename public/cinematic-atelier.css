@@ -40,9 +40,6 @@
 :root[data-jewel-scene] body .atelier-hero .folio-caption {padding:14px 22px 20px;grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}
 :root[data-jewel-scene] body .atelier-hero .folio-name>span {font-size:25px}
 :root[data-jewel-scene] body .atelier-hero .folio-name small,:root[data-jewel-scene] body .atelier-hero .folio .atelier-piece-note {font-size:13px}
-:root[data-jewel-scene] body .atelier-photo-tools {padding:10px 22px 0}
-:root[data-jewel-scene] body .atelier-photo-tools>span {font-size:13px;max-width:20ch}
-:root[data-jewel-scene] body .atelier-photo-tools button {font-size:13px;min-height:44px}
 :root[data-jewel-scene] body .atelier-hero :is(a,button):focus-visible {outline:3px solid var(--cinema-cream);outline-offset:4px}
 :root[data-jewel-scene] body .atelier-hero .folio button:focus-visible {outline:3px solid var(--intl-ink);outline-offset:-3px}
 /* A campaign banner made from existing catalog photography. */
@@ -118,8 +115,6 @@
  :root[data-jewel-scene] body .atelier-hero .folio-drawing {width:49px}
  :root[data-jewel-scene] body .atelier-hero .folio-study-label {font-size:13px;overflow-wrap:normal}
  :root[data-jewel-scene] body .atelier-hero .folio-caption {padding:14px 16px 20px;grid-template-columns:minmax(0,1fr);gap:8px}
- :root[data-jewel-scene] body .atelier-photo-tools {padding:8px 16px 0;gap:6px}
- :root[data-jewel-scene] body .atelier-photo-tools>span {max-width:100%}
  :root[data-jewel-scene] body .cinema-gift-note .catalog-welcome {display:block;padding:24px 20px}
  :root[data-jewel-scene] body .cinema-gift-note .catalog-welcome h3 {font-size:27px}
  :root[data-jewel-scene] body .cinema-gift-note .catalog-coupon {margin-top:20px}

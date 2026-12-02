@@ -22,7 +22,6 @@ body.brand-atelier .atelier-hero #surprise,body.brand-atelier .atelier-hero .ate
 :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs button img{display:none}
 :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs button[aria-selected=true]{background:var(--brand-action);color:#fff8ef}
 :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio-caption{grid-template-columns:1fr;padding:18px 22px;gap:6px}
-body.brand-atelier .atelier-photo-tools{padding:12px 22px 0}
 body.brand-atelier .atelier-wire-detail{display:none}
 body.brand-atelier :is(.detail-copy,.custom-main){color:var(--brand-ink)}
 body.brand-atelier .detail-facts{display:block;background:var(--brand-field);padding:16px 20px;margin:22px 0}
@@ -60,7 +59,6 @@ body.brand-atelier #personaliza .custom-review-actions>a{min-height:48px}
  :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs{padding:0 16px 14px;gap:6px}
  :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs button{padding:9px 10px;font-size:13px}
  :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio-caption{padding:16px}
- body.brand-atelier .atelier-photo-tools{padding:12px 16px 0;align-items:start}
  body.brand-atelier .detail-facts{padding:12px 14px}
  body.brand-atelier .detail-facts>div{grid-template-columns:95px minmax(0,1fr);gap:10px}
  :root[data-jewel-scene] body.brand-atelier #nuestra-historia.maker-story{grid-template-columns:minmax(0,1fr);gap:24px;padding:24px 18px}

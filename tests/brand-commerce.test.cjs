@@ -103,3 +103,39 @@ test('el presupuesto y el orden usan valores referenciales sin convertirlos en c
   assert.equal($('checkout').hidden,true);assert.match($('cartTotal').textContent,/Por cotizar/);
  }finally{t.dom.window.close();}
 });
+
+test('editar cantidad conserva el nodo enfocado y limita el dato sin reconstruir el carrito',()=>{
+ const t=setup({stock:5,price:0,referencePrice:15000}),{$,d,w}=t;try{
+  d.querySelector('[data-add="flor-verde"]').click();$('cartOpen').click();
+  const qty=d.querySelector('[data-cart-quantity]'),increase=d.querySelector('[data-step="1"]');
+  qty.focus();qty.value='2';qty.dispatchEvent(new w.Event('input',{bubbles:true}));qty.dispatchEvent(new w.Event('change',{bubbles:true}));
+  assert.equal(d.querySelector('[data-cart-quantity]'),qty);
+  assert.equal(d.querySelector('[data-step="1"]'),increase);
+  assert.equal($('cartCount').textContent,'2');
+  qty.value='900';qty.dispatchEvent(new w.Event('change',{bubbles:true}));
+  assert.equal(qty.value,'5');assert.equal(increase.disabled,true);
+  qty.value='';qty.dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(qty.value,'5');
+  assert.match($('cartReferenceSubtotal').textContent,/75.000/);
+ }finally{w.close();}
+});
+
+test('cotizar sin precio muestra el flujo correcto y solo indica un cargo de envío conocido para comunas locales',()=>{
+ const t=setup({price:0,stock:5,referencePrice:15000}),{$,d,w}=t;try{
+  d.querySelector('[data-add="flor-verde"]').click();
+  const select=$('cartQuoteCommune'),text=()=>new URL($('cartQuote').href).searchParams.get('text');
+  assert.equal($('cartQuoteDestination').hidden,true);assert.equal($('cartJourney').hidden,true);
+  assert.equal($('cartSubtotalRow').hidden,true);assert.equal($('cartGrandTotal').hidden,true);assert.equal($('checkout').hidden,true);
+  assert.match(text(),/Retiro en Requínoa/);
+  d.querySelector('[data-cart-delivery="envio"]').click();
+  assert.equal($('cartQuoteDestination').hidden,false);assert.match(text(),/indicar comuna.*valor por confirmar/);
+  for(const city of ['Rancagua','Machalí']){
+   select.value=city;select.dispatchEvent(new w.Event('change'));
+   assert.match(text(),new RegExp('Despacho a '+city));assert.match(text(),/4.000/);
+   assert.match($('cartDeliveryTotal').textContent,/4.000/);
+  }
+  select.value='otra';select.dispatchEvent(new w.Event('change'));assert.equal($('cartQuoteOtherLabel').hidden,false);
+  $('cartQuoteOther').value='Curicó';$('cartQuoteOther').dispatchEvent(new w.Event('input'));
+  assert.match(text(),/Despacho a Curicó: valor por confirmar/);assert.doesNotMatch(text(),/4.000/);
+  d.querySelector('[data-cart-delivery="retiro"]').click();assert.doesNotMatch(text(),/Curicó/);
+ }finally{w.close();}
+});

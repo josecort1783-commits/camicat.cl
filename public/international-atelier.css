@@ -16,15 +16,10 @@
 :root[data-jewel-scene] body .atelier-hero .folio-spread {grid-template-columns:minmax(0,1fr) 90px;gap:0;background:var(--intl-field)}
 :root[data-jewel-scene] body .atelier-hero .folio .atelier-portrait {height:clamp(320px,33vw,460px);margin:0;border:0;border-radius:0;box-shadow:none;isolation:isolate;background:var(--intl-field)}
 :root[data-jewel-scene] body .atelier-hero .folio .atelier-portrait img {transition:transform 520ms var(--intl-ease);transform-origin:var(--photo-x,50%) var(--photo-y,50%)}
-:root[data-jewel-scene] body .atelier-hero .folio .atelier-portrait.is-magnified img {transform:scale(1.65)!important;cursor:zoom-out}
 :root[data-jewel-scene] body .atelier-hero .folio-study {border-radius:0;background:var(--intl-field);padding:12px 5px}
 :root[data-jewel-scene] body .atelier-hero .folio-drawing {width:85px;max-width:100%}
 :root[data-jewel-scene] body .atelier-hero .folio-study-label {font-size:13px;color:var(--intl-ink)}
 :root[data-jewel-scene] body .atelier-hero .folio .portrait-open {border-radius:3px;min-height:44px;background:var(--intl-paper);color:var(--intl-ink);padding:9px 12px;font-size:14px}
-.atelier-photo-tools {display:flex;gap:14px;justify-content:space-between;align-items:center;padding:12px 24px 0}
-.atelier-photo-tools button {background:var(--intl-field);color:var(--intl-ink);border:0;border-radius:3px;min-height:44px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;flex-shrink:0}
-.atelier-photo-tools button[aria-pressed=true] {background:var(--intl-action);color:#fff7ef}
-.atelier-photo-tools>span {font-size:13px;line-height:1.45;color:var(--intl-ink);max-width:21ch}
 :root[data-jewel-scene] body .atelier-hero .folio-caption {grid-template-columns:minmax(0,1fr) minmax(0,.85fr);padding:18px 24px 24px;gap:18px;border:0}
 :root[data-jewel-scene] body .atelier-hero .folio-name>span {font-size:26px;line-height:1.15;color:var(--intl-ink)}
 :root[data-jewel-scene] body .atelier-hero .folio-name small,:root[data-jewel-scene] body .atelier-hero .folio .atelier-piece-note {font-size:14px;line-height:1.5;color:var(--intl-ink)}
@@ -55,7 +50,6 @@
 /* An entrance is played only after intersection; content never waits hidden. */
 @media (hover:hover) and (pointer:fine) {
  :root[data-jewel-scene] body #products .product-card:hover .product-view img {transform:scale(1.045)}
- .atelier-photo-tools button:hover {filter:brightness(.96)}
  :root[data-jewel-scene] body .atelier-hero-actions>.button:hover {transform:translateY(-2px)}
 }
 @media(max-width:760px) {
@@ -81,8 +75,6 @@
  :root[data-jewel-scene] body .atelier-hero .folio-spread {grid-template-columns:minmax(0,1fr) 68px}
  :root[data-jewel-scene] body .atelier-hero .folio .atelier-portrait {height:clamp(250px,78vw,440px)}
  :root[data-jewel-scene] body .atelier-hero .folio-study-label {font-size:13px}
- .atelier-photo-tools {padding:12px 18px 0;gap:10px;flex-wrap:wrap}
- .atelier-photo-tools>span {max-width:none;font-size:13px}
  :root[data-jewel-scene] body .atelier-hero .folio-caption {padding:16px 18px 22px;gap:12px;grid-template-columns:minmax(0,1fr)}
  :root[data-jewel-scene] body .atelier-hero .folio-name>span {font-size:25px}
  :root[data-jewel-scene] body .atelier-hero .folio .atelier-piece-note {margin:0}
