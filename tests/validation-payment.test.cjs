@@ -1,3 +1,4 @@
+process.env.CAMICAT_VALIDATION_LEDGER_KEY = 'f'.repeat(64);
 process.env.CAMICAT_STAFF_EMAILS = 'tech@example.invalid';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -44,7 +45,7 @@ function gatewayMock({create, attach, row, status, expired=false} = {}) {
         return response({...order,commit_claimed:claimed});
       }
       if (body.operation === 'release' && order.state === 'creating') order.state = 'failed';
-      if (body.operation === 'paid') order.state = 'paid';
+      if (body.operation === 'paid') {order.state = 'paid';order.approval_code=body.approval;}
       return response(order);
     }
     assert.ok(url.startsWith('https://webpay3g.transbank.cl/rswebpaytransaction/api/'));
@@ -199,7 +200,8 @@ test('duplicate callbacks can claim the commit only once', async () => {
   const mock=gatewayMock({row:{buy_order:ref,session_id:sessionId,state:'open',token,commit_started_at:'2026-01-01'}});
   await runWith(mock,async ({finish})=>{
     const result=await finish(new Request(origin+'/api/validation-return?order='+ref+'&token_ws='+token));
-    assert.match(await result.text(),/verificando/);
+    assert.equal(result.status,303);
+    assert.equal(result.headers.get('location'),'/api/validation-receipt');
     assert.deepEqual(mock.operations,['lookup','claim']);
   });
 });
@@ -219,7 +221,8 @@ test('successful callback claims and confirms the payment once, including repeat
   await runWith(mock,async ({finish})=>{
     for(let repeat=0;repeat<2;repeat++) {
       const result=await finish(new Request(origin+'/api/validation-return?order='+ref+'&token_ws='+token));
-      assert.match(await result.text(),/Pago real de \$50 registrado/);
+      assert.equal(result.status,303);
+      assert.equal(result.headers.get('location'),'/api/validation-receipt');
     }
     assert.equal(mock.order().state,'paid');
     assert.equal(mock.commits(),1);
@@ -255,6 +258,35 @@ test('malformed restart request is rejected before touching the ledger', async (
   const mock=gatewayMock();
   await runWith(mock,async ({start})=>{
     assert.equal((await start(request({restart:['CV'+'c'.repeat(20)]}))).status,400);
+    assert.deepEqual(mock.operations,[]);
+  });
+});
+
+test('staff can consult a paid validation and open a receipt without starting another payment', async () => {
+  const mock=gatewayMock({row:{buy_order:'CV'+'c'.repeat(20),session_id:sessionId,state:'paid',token,approval_code:'1234'}});
+  await runWith(mock,async ({start,showReceipt})=>{
+    const status=await start(new Request(origin+'/api/validation-pay',{headers:{Authorization:bearer}}));
+    assert.equal(status.status,200);
+    const data=await status.json();
+    assert.equal(data.state,'paid');
+    assert.equal(data.receiptUrl,'/api/validation-receipt');
+    assert.equal(data.token,undefined);
+    const cookie=status.headers.get('set-cookie');
+    assert.ok(cookie.includes('HttpOnly'));
+    const receipt=await showReceipt(new Request(origin+data.receiptUrl,{headers:{cookie:cookie.split(';')[0]}}));
+    assert.equal(receipt.status,200);
+    assert.match(await receipt.text(),/1234/);
+    assert.deepEqual(mock.operations,['latest','receipt']);
+    assert.equal(mock.creates(),0);
+    assert.equal(mock.commits(),0);
+  });
+});
+
+test('receipt rejects missing or tampered access before looking up the order', async () => {
+  const mock=gatewayMock();
+  await runWith(mock,async ({showReceipt})=>{
+    const receipt=await showReceipt(new Request(origin+'/api/validation-receipt'));
+    assert.equal(receipt.status,401);
     assert.deepEqual(mock.operations,[]);
   });
 });

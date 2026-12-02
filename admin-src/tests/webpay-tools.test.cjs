@@ -124,3 +124,33 @@ test('failed bank attempt requires an explicit restart and sends the previous re
   assert.equal(button.disabled,true);
  } finally {Object.assign(global,previous);dom.window.close();}
 });
+
+test('paid validation is read on entry and the panel offers its receipt while preventing another charge',async()=>{
+ const {createWebpayTestTools}=await modulePromise;
+ const dom=new JSDOM('<p id="webpayTestStatus"></p><button id="webpayTestCheck"></button><button id="webpayTestStart"></button><button id="validationPay"></button><button id="validationRefresh"></button><a id="validationReceiptLink" href="/api/validation-receipt" hidden></a><div id="validationSummary" hidden><span id="validationReference"></span><span id="validationApproval"></span></div><p id="validationMessage"></p>',{url:'https://www.camicat.cl/admin'});
+ const previous={document:global.document,fetch:global.fetch};
+ global.document=dom.window.document;
+ try {
+  let calls=0;
+  global.fetch=async(url,options)=>{
+   assert.equal(url,'/api/validation-pay');
+   assert.equal(options.method,undefined);
+   calls++;
+   return Response.json({state:'paid',reference:'CV'+'c'.repeat(20),approval:'1234',receiptUrl:'/api/validation-receipt'});
+  };
+  const ui=createWebpayTestTools({auth:{getSession:async()=>({data:{session:{access_token:'test'}}})}});
+  ui.connect({id:'staff'});
+  await new Promise(resolve=>setImmediate(resolve));
+  const get=id=>document.getElementById(id);
+  assert.equal(get('validationPay').disabled,true);
+  assert.match(get('validationPay').textContent,/confirmado/);
+  assert.equal(get('validationReceiptLink').hidden,false);
+  assert.equal(get('validationSummary').hidden,false);
+  assert.equal(get('validationApproval').textContent,'1234');
+  await get('validationPay').onclick();
+  assert.equal(calls,1);
+  ui.connect(null);
+  assert.equal(get('validationSummary').hidden,true);
+  assert.equal(get('validationReceiptLink').hidden,true);
+ } finally {Object.assign(global,previous);dom.window.close();}
+});

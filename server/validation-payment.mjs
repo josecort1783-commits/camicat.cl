@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import {paymentReceipt,redirectToReceipt,receiptReference} from './payment-receipt.mjs';
 import { approvedStaff } from './webpay-test-handler.mjs';
 import { STORE_URL, SUPABASE_URL, SUPABASE_KEY } from '../admin-src/src/config.js';
 
@@ -51,9 +52,11 @@ async function record(status,order) {
   return 'open';
 }
 export async function start(request) {
-  if (request.method!=='POST') return reply('Usa el panel de CamiCat.',405);
-  if(request.headers.get('origin')!==STORE_URL || new URL(request.url).origin!==STORE_URL) return reply('Origen inválido.',403);
+  if(!['GET','POST'].includes(request.method)) return reply('Usa el panel de CamiCat.',405);
+  const origin=request.headers.get('origin');
+  if(new URL(request.url).origin!==STORE_URL||(request.method==='POST'?origin!==STORE_URL:origin&&origin!==STORE_URL)) return reply('Origen inválido.',403);
   if(!await approvedStaff(request,fetch)) return reply('Entra al panel para continuar.',401);
+  if(request.method==='GET') return validationStatus();
   let restart;
   try {
     const text=await request.text();
@@ -116,33 +119,61 @@ export async function start(request) {
     return reply('No pudimos abrir Webpay. Puedes volver a intentarlo. Si ya ingresaste tu tarjeta, revisa primero el estado del pago.',503);
   }
 }
-function receipt(message) {
-  return new Response('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Validación Webpay · CamiCat</title><link rel="stylesheet" href="/webpay-test-result.css"><main><h1>Validación Webpay</h1><p>'+message+'</p><a href="/admin#webpayTests">Volver al panel</a></main></html>',{headers:{...noStore,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'"}});
+async function validationStatus() {
+  try {
+    let order=await ledger('latest',null);
+    if(!order?.buy_order) return Response.json({state:'not_started',amount:50},{headers:noStore});
+    if(order.state==='open') {
+      await record(await provider('GET',order.token),order);
+      order=await ledger('receipt',order.buy_order);
+    }
+    const responseHeaders={...noStore};
+    if(order.state==='paid') {
+      responseHeaders['Set-Cookie']=redirectToReceipt(order.buy_order,process.env.CAMICAT_VALIDATION_LEDGER_KEY).headers.get('set-cookie');
+    }
+    return Response.json({
+      state:order.state,amount:50,reference:order.buy_order,
+      approval:order.state==='paid'?order.approval_code:null,
+      receiptUrl:order.state==='paid'?'/api/validation-receipt':null
+    },{headers:responseHeaders});
+  } catch {return reply('No pudimos consultar el estado. Vuelve a comprobarlo en unos momentos.',503);}
+}
+export async function showReceipt(request) {
+  if(request.method!=='GET') return reply('Método inválido.',405);
+  try {
+    const reference=receiptReference(request,process.env.CAMICAT_VALIDATION_LEDGER_KEY);
+    if(!reference) return paymentReceipt({},'missing',401);
+    const order=await ledger('receipt',reference);
+    if(!order?.buy_order) return paymentReceipt({},'missing',404);
+    return paymentReceipt(order);
+  } catch {return paymentReceipt({},'pending',503);}
 }
 export async function finish(request) {
   if(!['GET','POST'].includes(request.method)) return reply('Método inválido.',405);
   const url=new URL(request.url), ref=url.searchParams.get('order');
   if(!orderPattern.test(ref||'')) return reply('Orden inválida.',400);
+  let knownOrder;
   try {
     const params=request.method==='POST'?await request.formData():url.searchParams;
     const cancel=params.has('TBK_TOKEN');
     const tokens=params.getAll('token_ws').concat(params.getAll('TBK_TOKEN'));
-    if(tokens.length!==1||!tokenPattern.test(tokens[0])) return receipt('Pago sin confirmar. Revisa la orden en el panel.');
+    if(tokens.length!==1||!tokenPattern.test(tokens[0])) return paymentReceipt({},'pending');
     const token=tokens[0], order=await ledger('lookup',ref,token);
     if(!order?.buy_order) return reply('Orden desconocida.',400);
-    let state=order.state;
+    knownOrder=order;
+    const state=order.state;
     if(state==='open') {
       let result=await provider('GET',token);
       if(!matches(result,order)) throw Error('Mismatch');
       if(!cancel && result.status==='INITIALIZED') {
         const claim=await ledger('claim',ref,token);
         if(!claim.commit_claimed) {
-          return receipt(claim.state==='paid'?'Gracias. Pago real de $50 registrado para la orden '+ref+'.':'Estamos verificando este pago. Consulta el estado en el panel antes de reintentar.');
+          return redirectToReceipt(ref,process.env.CAMICAT_VALIDATION_LEDGER_KEY);
         }
         try {result=await provider('PUT',token);} catch {result=await provider('GET',token);}
       }
-      state=await record(result,order);
+      await record(result,order);
     }
-    return receipt(state==='paid'?'Gracias. Pago real de $50 registrado para la orden '+ref+'.':state==='failed'?'El pago no fue aprobado.':'Pago sin confirmar. Consulta el estado antes de volver a pagar.');
-  } catch {return receipt('El estado está pendiente de confirmación. Revisa la orden antes de volver a pagar.');}
+    return redirectToReceipt(ref,process.env.CAMICAT_VALIDATION_LEDGER_KEY);
+  } catch {return paymentReceipt(knownOrder||{},'pending',503);}
 }

@@ -1,11 +1,12 @@
 export function createWebpayTestTools(client){
  const $=id=>document.getElementById(id),check=$('webpayTestCheck'),start=$('webpayTestStart'),status=$('webpayTestStatus');
  if(!check||!start||!status)return {connect(){}};
- const validation=$('validationPay');
+ const validation=$('validationPay'),refresh=$('validationRefresh'),receiptLink=$('validationReceiptLink');
+ let validationCompleted=false,validationChecking=false;
  let access=null,generation=0,busy=false,ready=false,validationPending=false;
  let validationForm=null,retryReference=null;
  const errors={staff_only:'Tu sesión no permite realizar esta prueba. Entra nuevamente con tu cuenta autorizada.',test_disabled:'Las pruebas de Webpay están desactivadas.',test_not_configured:'Falta configurar la conexión de pruebas en el servidor.',integration_only:'La herramienta solo permite el ambiente de integración.',provider_unavailable:'No pudimos conectar con Webpay. Intenta nuevamente; no se creó una venta.'};
- const sync=()=>{check.disabled=!access||busy||validationPending;start.disabled=!access||busy||validationPending||!ready;if(validation)validation.disabled=!access||busy||validationPending;};
+ const sync=()=>{check.disabled=!access||busy||validationPending;start.disabled=!access||busy||validationPending||!ready;if(validation)validation.disabled=!access||busy||validationPending||validationCompleted||validationChecking;if(refresh)refresh.disabled=!access||validationPending||validationChecking;};
  const tab=document.defaultView, last=$('webpayLastOrder'), copy=$('webpayCopy');
  const storageKey=id=>'camicat.webpay.last-order.'+id;
  function showLastOrder(order){
@@ -26,7 +27,7 @@ export function createWebpayTestTools(client){
  };
  tab.addEventListener('pageshow',event=>{
   if(!event.persisted||!access)return;
-  ++generation;busy=false;ready=false;validationPending=false;validationForm?.remove();validationForm=null;retryReference=null;if(validation)validation.textContent='Pagar $50 con Webpay';restoreOrder();sync();
+  ++generation;busy=false;ready=false;validationChecking=false;validationPending=false;validationForm?.remove();validationForm=null;retryReference=null;if(validation)validation.textContent='Pagar $50 con Webpay';restoreOrder();sync();if(refresh)loadValidation();
   status.textContent='Volviste al panel. Si no viste un comprobante, no des la prueba por aprobada. Comprueba la conexión para iniciar otro intento.';
  });
  async function request(method){
@@ -34,8 +35,38 @@ export function createWebpayTestTools(client){
   const r=await fetch('/api/webpay-test',{method,headers:{Authorization:'Bearer '+data.session.access_token,...(method==='POST'?{'Content-Type':'application/json'}:{})},...(method==='POST'?{body:JSON.stringify({action:'create_test'})}:{}),cache:'no-store',signal:AbortSignal.timeout(25000)});
   const result=await r.json().catch(()=>null);if(!r.ok)throw Error(errors[result?.code]||'No pudimos preparar la prueba. No se creó una venta.');return result;
  }
+ async function loadValidation() {
+  if(!access||validationChecking||validationPending)return;
+  const active=generation;
+  validationChecking=true;sync();
+  const message=$('validationMessage');
+  message.textContent='Consultando el estado de la validación…';
+  try {
+   const {data,error}=await client.auth.getSession();
+   if(error||!data.session?.access_token)throw Error(errors.staff_only);
+   const response=await fetch('/api/validation-pay',{headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store',signal:AbortSignal.timeout(25000)});
+   const result=await response.json();
+   if(active!==generation)return;
+   if(!response.ok)throw Error(result.message);
+   validationCompleted=result.state==='paid';
+   if(validationCompleted) {
+    validation.textContent='Pago de $50 confirmado';
+    $('validationSummary').hidden=false;
+    $('validationReference').textContent=result.reference;
+    $('validationApproval').textContent=result.approval||'Registrada';
+    receiptLink.hidden=result.receiptUrl!=='/api/validation-receipt';
+    message.textContent='La validación está completada. Puedes consultar y guardar el comprobante.';
+   } else {
+    $('validationSummary').hidden=true;
+    receiptLink.hidden=true;
+    message.textContent=result.state==='not_started'?'La validación aún está por realizar.':'Estado consultado. Revisa el último intento antes de continuar.';
+   }
+  } catch(error) {if(active===generation)message.textContent=error.message;}
+  finally {if(active===generation){validationChecking=false;sync();}}
+ }
+ if(refresh)refresh.onclick=loadValidation;
  if(validation) validation.onclick=async()=>{
-  if(!access||busy||validationPending)return;
+  if(!access||busy||validationPending||validationCompleted||validationChecking)return;
   const active=generation;
   validationPending=true;
   sync();
@@ -96,6 +127,8 @@ export function createWebpayTestTools(client){
  };
  return {connect(user){++generation;
   if(access&&access.id!==user?.id){try{tab.sessionStorage.removeItem(storageKey(access.id));}catch{}}
-  validationPending=false;validationForm?.remove();validationForm=null;retryReference=null;if(validation)validation.textContent='Pagar $50 con Webpay';
-  access=user;restoreOrder();ready=false;busy=false;status.textContent=user?'Comprueba la conexión antes de abrir el pago simulado.':'Inicia sesión para comprobar la conexión de pruebas.';sync();}};
+  validationPending=false;validationChecking=false;validationCompleted=false;validationForm?.remove();validationForm=null;retryReference=null;if(validation)validation.textContent='Pagar $50 con Webpay';
+  if(receiptLink)receiptLink.hidden=true;
+  if($('validationSummary'))$('validationSummary').hidden=true;
+  access=user;restoreOrder();ready=false;busy=false;status.textContent=user?'Comprueba la conexión antes de abrir el pago simulado.':'Inicia sesión para comprobar la conexión de pruebas.';sync();if(user&&refresh)loadValidation();}};
 }

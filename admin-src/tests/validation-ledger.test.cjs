@@ -7,7 +7,7 @@ test('validation creation recovers without releasing open or paid attempts', asy
   const db = new PGlite();
   try {
     await db.exec('create schema camicat_private; create role anon; create role authenticated;');
-    for (const file of ['20261201210000_validation_purchase.sql', '20261201233000_recover_validation_creation.sql', '20261201234500_expire_validation_sessions.sql', '20261201235500_restart_interrupted_validation.sql']) {
+    for (const file of ['20261201210000_validation_purchase.sql', '20261201233000_recover_validation_creation.sql', '20261201234500_expire_validation_sessions.sql', '20261201235500_restart_interrupted_validation.sql','20261202014000_validation_receipts.sql']) {
       await db.exec(readFileSync('../supabase/migrations/' + file, 'utf8'));
     }
     await db.exec("insert into camicat_private.validation_access values(true,encode(sha256(convert_to('test-secret','UTF8')),'hex'));");
@@ -37,6 +37,8 @@ test('validation creation recovers without releasing open or paid attempts', asy
     await call('paid', 'third', 'next-token');
     assert.equal((await call('release', 'third')).state, null);
     assert.equal((await call('start', 'fourth')).state, 'paid');
+    assert.equal((await call('receipt','third')).state,'paid');
+    assert.equal((await call('latest',null)).buy_order,'third');
     await db.exec("set role anon;");
     await assert.rejects(db.query('select * from camicat_private.validation_purchases'));
   } finally { await db.close(); }
@@ -46,7 +48,7 @@ test('restart and commit claims are mutually exclusive for the same attempt', as
   const db=new PGlite();
   try {
     await db.exec('create schema camicat_private; create role anon; create role authenticated;');
-    for(const file of ['20261201210000_validation_purchase.sql','20261201233000_recover_validation_creation.sql','20261201234500_expire_validation_sessions.sql','20261201235500_restart_interrupted_validation.sql']) {
+    for(const file of ['20261201210000_validation_purchase.sql','20261201233000_recover_validation_creation.sql','20261201234500_expire_validation_sessions.sql','20261201235500_restart_interrupted_validation.sql','20261202014000_validation_receipts.sql']) {
       await db.exec(readFileSync('../supabase/migrations/'+file,'utf8'));
     }
     await db.exec("insert into camicat_private.validation_access values(true,encode(sha256(convert_to('test-secret','UTF8')),'hex'));");

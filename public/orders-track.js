@@ -9,16 +9,30 @@
  }
  $('clearHistory').onclick=()=>{A.forget();historyList();};
  function show({order:o,events}){
-  const title=node('h3',o.public_number),status=node('p',A.states[o.status]||o.status);
-  const detail=node('p',o.next_step||'El taller revisará tu solicitud. El precio, la entrega y la disponibilidad se confirman antes de cualquier pago.');
-  const rows=[title,status,detail];
+  const title=node('h3',o.public_number),status=node('span',A.states[o.status]||o.status);
+  status.className='order-state';
+  const heading=node('div');heading.className='order-status-heading';heading.append(title,status);
+  const nextSteps={
+   recibido:'Juany y Gabriel revisarán tu solicitud y confirmarán disponibilidad, precio y entrega contigo.',
+   cotizado:'Revisa el total y las condiciones acordadas con CamiCat antes de confirmar tu pedido.',
+   confirmado:'Tu pedido está confirmado. Aquí podrás consultar los próximos avances del taller y la entrega.',
+   preparando:'Estamos preparando tus piezas en el taller. Aquí aparecerá la siguiente actualización.',
+   listo:'Tu pedido está listo para retirar. Revisa el punto y horario coordinados con CamiCat.',
+   enviado:'Tu pedido fue despachado. Revisa los datos de transporte y seguimiento que aparecen aquí.',
+   entregado:'Gracias por elegir el trabajo de Juany y Gabriel. Conserva este enlace si necesitas consultar tu pedido.',
+   cancelado:'Tu pedido está cancelado. Puedes consultar los detalles con CamiCat usando tu número de solicitud.'
+  };
+  const followup=node('div');followup.className='order-followup';
+  followup.append(node('strong','Qué sigue'),node('p',o.next_step||nextSteps[o.status]||'Consulta los detalles de tu pedido con CamiCat.'));
+  const rows=[heading,followup];
   if(o.total!==null)rows.push(node('p','Total informado por Camicat: '+A.money(o.total)));
   else if(o.estimate!==null)rows.push(node('p','Subtotal referencial: '+A.money(o.estimate)));
   if(o.tracking)rows.push(node('p','Número de seguimiento: '+o.tracking));
-  if(o.items.length){const list=node('ul');list.append(...o.items.map(i=>node('li',i.quantity+' × '+i.name)));rows.push(list);}
+  if(o.items.length){const list=node('ul');list.append(...o.items.map(i=>node('li',i.quantity+' × '+i.name)));const label=node('p','Tu selección');label.className='order-detail-label';rows.push(label,list);}
   const timeline=node('ol');timeline.className='order-timeline';
   for(const e of events){const li=node('li'),when=node('time',A.date(e.created_at));when.dateTime=e.created_at;li.append(node('strong',A.states[e.status]||e.status),node('br'),when);if(e.detail)li.append(node('div',e.detail));timeline.append(li);}
-  rows.push(timeline);$('trackResult').replaceChildren(...rows);$('trackResult').hidden=false;
+  const timelineLabel=node('p','Historial de tu pedido');timelineLabel.className='order-detail-label';
+  rows.push(timelineLabel,timeline);$('trackResult').replaceChildren(...rows);$('trackResult').hidden=false;
  }
  async function fetchTrack(t){
   const key=++revision;

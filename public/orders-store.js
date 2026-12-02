@@ -33,7 +33,7 @@
    const {order,emailStatus}=await A.request('create',{...draft,name:$('requestReceiptName').value,email:$('requestReceiptEmail').value,consent:$('receiptConsent').checked});
    const link=A.link(t),saved=keep&&A.remember(t,order);
    form.hidden=true;done.hidden=false;
-   $('requestReceiptTitle').textContent='Solicitud recibida';
+   $('requestReceiptTitle').textContent='Gracias, recibimos tu solicitud';
    $('receiptNumber').textContent=order.public_number;
    $('receiptNextStep').textContent=draft.kind==='personalizada'
     ? 'Revisaremos tu idea y coordinaremos el diseño y su valor contigo antes de cualquier pago.'
