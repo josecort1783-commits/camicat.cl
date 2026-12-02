@@ -7,16 +7,16 @@ function setup(facts=null){
  for(const file of ['app.js','checkout-quote.js','custom-jewel.js'])new (require('node:vm').Script)(readFileSync('public/'+file,'utf8'),{filename:file}).runInContext(dom.getInternalVMContext());
  return {dom,w,d,$};
 }
-test('la ficha explica lo pendiente y prepara una consulta específica sin inventar materiales',()=>{
+test('la ficha compacta muestra disponibilidad sin inventar materiales y conserva la consulta',()=>{
  const t=setup(),{$,d}=t;try{
   d.querySelector('[data-view="flor-verde"]').click();assert.equal($('productDialog').open,true);
-  const text=$('productDetail').textContent;assert.match(text,/Consulta al taller/);assert.match(text,/Disponibilidad por confirmar/);assert.doesNotMatch(text,/Plata 925|hipoalergénic/);
-  const url=new URL($('detailContact').href);assert.equal(url.hostname,'wa.me');assert.match(url.searchParams.get('text'),/flor-verde/);assert.match(url.searchParams.get('text'),/materiales, medidas, cuidados/);
+  const text=$('productDetail').textContent;assert.match(text,/Disponible/);assert.doesNotMatch(text,/Consulta al taller|Ampliar foto/);assert.doesNotMatch(text,/Plata 925|hipoalergénic/);
+  const url=new URL($('detailContact').href);assert.equal(url.hostname,'wa.me');assert.match(url.searchParams.get('text'),/flor-verde/);assert.match(url.searchParams.get('text'),/Flor Esmeralda/);
  }finally{t.dom.window.close()}
 });
-test('los datos confirmados se muestran escapados y agregar conserva el precio referencial',()=>{
- const t=setup({material:'Alambre <b>prueba</b>',dimensions:'3 cm',care:'Cuidado de prueba',variants:'Tono de prueba',delivery:'Condición de prueba',stock:2}),{$,d}=t;try{
-  d.querySelector('[data-view="flor-verde"]').click();assert.match($('productDetail').textContent,/Alambre <b>prueba<\/b>/);assert.equal(d.querySelector('.detail-facts dd b'),null);assert.match($('productDetail').textContent,/3 cm/);assert.match($('productDetail').textContent,/Condición de prueba/);
+test('la piedra confirmada se muestra como texto y agregar conserva el precio',()=>{
+ const t=setup({stoneName:'Cuarzo <b>prueba</b>',material:'Alambre de prueba',dimensions:'3 cm',care:'Cuidado de prueba',variants:'Tono de prueba',delivery:'Condición de prueba',stock:2}),{$,d}=t;try{
+  d.querySelector('[data-view="flor-verde"]').click();assert.match($('productDetail').textContent,/Piedra: Cuarzo <b>prueba<\/b>/);assert.equal(d.querySelector('.detail-stone b,.detail-facts'),null);assert.doesNotMatch($('productDetail').textContent,/3 cm|Condición de prueba/);
   $('detailAdd').click();assert.equal($('cartDialog').open,true);assert.equal($('cartCount').textContent,'1');assert.match($('cartTotal').textContent,/14.990/);
   $('checkout').click();$('customer').value='Cliente de prueba';$('customerEmail').value='cliente@example.invalid';$('checkoutEmailConsent').checked=true;
   $('orderForm').dispatchEvent(new t.w.Event('submit',{cancelable:true}));assert.equal($('checkoutReview').hidden,false);
@@ -51,4 +51,37 @@ test('el checkout suma solo el despacho local al total y conserva la cotización
   $('editCheckout').click();$('customerCommune').value='Rancagua';$('customerRegion').value='Metropolitana de Santiago';$('customerRegion').dispatchEvent(new w.Event('change'));
   $('orderForm').dispatchEvent(new w.Event('submit',{cancelable:true}));assert.match($('reviewTotals').textContent,/Por confirmar/);assert.equal($('requestCatalogOrder').textContent,'Registrar pedido');
  }finally{t.dom.window.close();}
+});
+
+test('una selección mixta cotiza todos los colores y permite pagar solo tras quitar las piezas sin precio',()=>{
+ const t=setup({stock:2,price:0}),{$,d,w}=t;try{
+  d.querySelector('[data-add="flor-verde"]').click();
+  d.querySelector('[data-add="flor-dorada"]').click();
+  assert.equal($('checkout').hidden,true);assert.equal($('cartTotal').textContent,'Por cotizar');
+  assert.equal($('cartSubtotalLabel').textContent,'Piezas con precio');assert.match($('subtotal').textContent,/\d/);
+  const message=new URL($('cartQuote').href).searchParams.get('text');
+  assert.match(message,/Flor Esmeralda: precio por confirmar/);assert.match(message,/Subtotal de piezas con precio publicado/);assert.doesNotMatch(message,/\$0/);
+  d.querySelector('[data-remove="flor-verde"]').click();
+  assert.equal($('checkout').hidden,false);assert.equal($('checkout').disabled,false);assert.equal($('cartQuote').hidden,true);
+  assert.equal($('cartQuote').hasAttribute('href'),false);
+ }finally{w.close();}
+});
+
+test('una pieza sin stock no se agrega aunque su precio esté pendiente',()=>{
+ const t=setup({stock:0,price:0}),{$,d,w}=t;try{
+  const button=d.querySelector('[data-add="flor-verde"]');
+  assert.equal(button.disabled,true);button.click();assert.equal($('cartCount').textContent,'0');assert.equal($('cartQuote').hidden,true);
+ }finally{w.close();}
+});
+
+test('la referencia informa en la ficha y cotización, pero no reemplaza el precio de pago',()=>{
+ const t=setup({stock:4,price:0,referencePrice:15000}),{$,d,w}=t;try{
+  const button=d.querySelector('[data-add="flor-verde"]');
+  assert.match(button.closest('.product-card').textContent,/15.000 referencial/);
+  button.click();button.click();
+  assert.match($('cartItems').textContent,/15.000 referencial c\/u/);assert.match($('cartReferenceSubtotal').textContent,/30.000/);
+  assert.equal($('cartTotal').textContent,'Por cotizar');assert.equal($('subtotal').textContent,'Por cotizar');
+  assert.equal($('checkout').disabled,true);assert.equal($('checkout').hidden,true);
+  assert.match(new URL($('cartQuote').href).searchParams.get('text'),/2 × Flor Esmeralda: \$15.000 referencial c\/u \(precio por confirmar\)/);
+ }finally{w.close();}
 });

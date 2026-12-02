@@ -7,16 +7,27 @@ const { JSDOM } = require('jsdom');
 const root = path.resolve(__dirname, '..');
 function storefront(){
  const dom=new JSDOM(readFileSync(path.join(root,'public/index.html'),'utf8'),{url:'https://www.camicat.cl/',runScripts:'outside-only'}),w=dom.window;
- w.structuredClone=structuredClone;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};w.eval(readFileSync(path.join(root,'public/app.js'),'utf8'));return dom;
+ w.structuredClone=structuredClone;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};for(const file of ['app.js','checkout-quote.js'])new (require('node:vm').Script)(readFileSync(path.join(root,'public',file),'utf8'),{filename:file}).runInContext(dom.getInternalVMContext());return dom;
 }
 test('a single owner-editable catalogue contains 26 real pieces and all 31 photos without invented prices',()=>{
  const items=JSON.parse(readFileSync(path.join(root,'public/catalog-real.json'),'utf8')),admin=JSON.parse(readFileSync(path.join(root,'admin-src/src/seed.json'),'utf8'));
  assert.deepEqual(items,admin);assert.equal(items.length,26);assert.ok(items.every(p=>p.price===0&&p.stock===null));
  const images=items.flatMap(p=>[p.image,...p.gallery]);assert.equal(new Set(images).size,31);for(const image of images)assert.ok(existsSync(path.join(root,'public',image)));
- const dom=storefront();try{const d=dom.window.document;assert.equal(d.querySelector('#workshopPhotoGrid'),null);assert.equal(d.querySelector('#resultCount').textContent,'9 piezas');assert.ok(!d.querySelector('.quick-add:not([data-view]):not([disabled])'));assert.match(d.querySelector('#products').textContent,/Consultar precio/);}finally{dom.window.close();}
+ const dom=storefront();try{const d=dom.window.document;assert.equal(d.querySelector('#workshopPhotoGrid'),null);assert.equal(d.querySelector('#resultCount').textContent,'9 piezas');assert.ok(d.querySelector('.quick-add[data-add]:not([disabled])'));assert.match(d.querySelector('#products').textContent,/Consultar precio/);}finally{dom.window.close();}
 });
-test('the product gallery switches real photographs and pending prices cannot enter the basket',()=>{
- const dom=storefront();try{const d=dom.window.document;d.querySelector('[data-view="taller-abanico-claro"]').click();assert.equal(d.querySelector('#productDialog').open,true);assert.equal(d.querySelector('#detailAdd').disabled,true);assert.equal(d.querySelectorAll('.detail-gallery button').length,2);d.querySelectorAll('.detail-gallery button')[1].click();assert.match(d.querySelector('.detail-photo img').src,/pieza-13.webp$/);assert.match(d.querySelector('#detailContact').href,/wa.me/);assert.equal(d.querySelector('#cartCount').textContent,'0');}finally{dom.window.close();}
+test('real photos switch and unpriced stock enters a quote, without a fake price or Webpay',()=>{
+ const dom=storefront();try{
+  const d=dom.window.document;
+  d.querySelector('[data-view="taller-abanico-claro"]').click();
+  assert.equal(d.querySelector('#detailAdd').disabled,false);assert.equal(d.querySelectorAll('.detail-gallery button').length,2);
+  d.querySelectorAll('.detail-gallery button')[1].click();assert.match(d.querySelector('.detail-photo img').src,/pieza-13.webp$/);
+  d.querySelector('#detailAdd').click();assert.equal(d.querySelector('#cartCount').textContent,'1');
+  assert.equal(d.querySelector('#checkout').hidden,true);assert.equal(d.querySelector('#checkout').disabled,true);
+  assert.equal(d.querySelector('#cartTotal').textContent,'Por cotizar');assert.match(d.querySelector('#cartItems').textContent,/Precio por confirmar/);assert.doesNotMatch(d.querySelector('#cartItems').textContent,/\$0/);
+  const quote=new URL(d.querySelector('#cartQuote').href);assert.equal(quote.href.split('?')[0],'https://wa.me/56979647238');
+  assert.match(quote.searchParams.get('text'),/1 × Aros de abanico claros: precio por confirmar/);
+  d.querySelector('[data-step="1"]').click();assert.match(new URL(d.querySelector('#cartQuote').href).searchParams.get('text'),/2 × Aros de abanico claros/);
+ }finally{dom.window.close();}
 });
 test('3D fit keeps the complete rotating bounding sphere inside portrait and landscape views',async()=>{
  const {jewelryFitDistance}=await import(pathToFileURL(path.join(root,'public/jewel-view-math.mjs')));

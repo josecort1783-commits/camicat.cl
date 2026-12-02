@@ -16,8 +16,22 @@ function checkoutPricing(){
 function checkoutShippingLabel(shipping){return shipping===null?'Por confirmar':money(shipping);}
 function checkoutTotalLabel(shipping){return shipping===null?'Productos, sin despacho':'Total';}
 function checkoutLineMarkup(){return cartEntries().map(p=>`<div class="checkout-line"><img src="${p.image}" alt="${escapeHtml(p.name)}"><div><b>${escapeHtml(p.name)}</b><small>${p.qty} × ${money(p.price)}</small></div><strong>${money(p.qty*p.price)}</strong></div>`).join('');}
+function cartQuoteMessage(items){
+ const mode=deliveryMode(),known=total(),commune=$('#customerCommune').value.trim();
+ const fulfillment=mode==='envio'?'Despacho'+(commune?' a '+commune:' (indicar comuna)')+'. En Rancagua y Machalí cuesta '+money(4000)+'.':'Retiro en Requínoa.';
+ return ['Hola Camicat, quisiera cotizar esta selección:',...items.map(p=>`• ${p.qty} × ${p.name}: ${p.price===0?(priceReference(p)?money(priceReference(p))+' referencial c/u (precio por confirmar)':'precio por confirmar'):money(p.price)+' c/u'}`),...(known?['Subtotal de piezas con precio publicado: '+money(known)+'.']:[]),fulfillment,...($('#isGift').checked?['Es para regalo.']:[]),'¿Me confirman el precio total y la disponibilidad?'].join('\n');
+}
 function renderCheckoutTotals(){
- const p=checkoutPricing();$('#cartDiscountRow').hidden=!welcomeApplied;$('#cartDiscount').textContent='−'+money(p.discount);$('#cartTotal').textContent=money(p.grandTotal);
+ const items=cartEntries(),quote=cartNeedsQuote(items),quoteLink=$('#cartQuote');
+ const p=checkoutPricing();
+ $('#cartSubtotalLabel').textContent=quote?'Piezas con precio':'Subtotal';
+ $('#cartTotalLabel').textContent=quote?'Total de la selección':'Total de productos';
+ const references=items.reduce((sum,p)=>sum+priceReference(p)*p.qty,0),estimate=$('#cartReferenceSubtotal');
+ estimate.parentElement.hidden=!quote||!references;estimate.textContent=references?money(references):'';
+ if(quote&&!cartHasConflicts(items))quoteLink.href='https://wa.me/56979647238?text='+encodeURIComponent(cartQuoteMessage(items));
+ else quoteLink.removeAttribute('href');
+ $('#cartBenefit').hidden=!items.length||quote;
+ $('#cartDiscountRow').hidden=quote||!welcomeApplied;$('#cartDiscount').textContent='−'+money(p.discount);$('#cartTotal').textContent=quote?'Por cotizar':money(p.grandTotal);
  $('#cartBenefit').classList.toggle('applied',welcomeApplied);$('#cartApplyWelcome').textContent=welcomeApplied?'Descuento de bienvenida aplicado':'Aplicar BIENVENIDA5';
  $('#cartApplyWelcome').disabled=welcomeApplied;
  $('#cartApplyWelcome').hidden=welcomeApplied;$('#cartRemoveWelcome').hidden=!welcomeApplied;
@@ -32,7 +46,8 @@ function renderCheckoutTotals(){
  $('#shippingNotice').textContent=p.shipping===null?'Despacho de '+money(4000)+' a Rancagua y Machalí (O’Higgins). Para otras comunas, Camicat confirma el valor antes del pago.':p.shipping>0?'El total incluye '+money(p.shipping)+' de despacho. Camicat coordinará el horario contigo.':'El punto y horario de retiro se coordinan directamente con Camicat.';
  $('#couponRemove').hidden=!welcomeApplied;$('#checkoutLines').innerHTML=checkoutLineMarkup();
  if(welcomeApplied){$('#couponCode').value='BIENVENIDA5';$('#couponStatus').textContent='5% aplicado sobre los productos.';$('#couponStatus').classList.remove('invalid');}
- if(checkoutStage==='review')renderCheckoutReview();
+ if(quote&&$('#orderDialog').open){$('#orderDialog').close();openDialog('#cartDialog');$('#cartQuoteNotice').textContent='Cambió el precio de una pieza. Cotiza la selección por WhatsApp. No se hará ningún cobro.';return;}
+ if(checkoutStage==='review'&&!quote)renderCheckoutReview();
 }
 function applyWelcome(){welcomeApplied=true;write('-welcome-coupon',true);renderCheckoutTotals();if($('#cartDialog').open){$('#cartLiveStatus').textContent='Tu 5% de bienvenida ya está aplicado.';$('#cartRemoveWelcome').focus({preventScroll:true});}else toast('Tu 5% de bienvenida ya está aplicado.');}
 $('#cartApplyWelcome').onclick=applyWelcome;
@@ -46,13 +61,14 @@ $$('input[name="deliveryMode"]').forEach(input=>input.onchange=syncDelivery);
 $('#customerCommune').addEventListener('input',renderCheckoutTotals);
 $('#customerRegion').addEventListener('change',renderCheckoutTotals);
 $$('[data-cart-delivery]').forEach(button=>button.onclick=()=>{$(`input[name="deliveryMode"][value="${button.dataset.cartDelivery}"]`).checked=true;syncDelivery();});
-$('#cartIsGift').onchange=()=>{$('#isGift').checked=$('#cartIsGift').checked;$('#draftStatus').textContent='';};
-$('#isGift').addEventListener('change',()=>{$('#cartIsGift').checked=$('#isGift').checked;});
+$('#cartIsGift').onchange=()=>{$('#isGift').checked=$('#cartIsGift').checked;$('#draftStatus').textContent='';renderCheckoutTotals();};
+$('#isGift').addEventListener('change',()=>{$('#cartIsGift').checked=$('#isGift').checked;renderCheckoutTotals();});
 $('#cartRemoveWelcome').onclick=()=>{$('#couponRemove').click();$('#cartLiveStatus').textContent='Descuento de bienvenida eliminado.';$('#cartApplyWelcome').focus({preventScroll:true});};
 $('#checkoutBackCart').onclick=()=>$('#checkoutEditCart').click();
 $('#checkoutEditCart').onclick=()=>{$('#orderDialog').close();renderCart();openDialog('#cartDialog');};
 
 function validateCheckout(){
+ if(cartNeedsQuote()){toast('Esta selección tiene precios por confirmar. Cotízala desde el carrito.');return false;}
  const validations={customer:[$('#customer').value.trim().length>=2,'Escribe tu nombre y apellido.'],customerEmail:[/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('#customerEmail').value.trim()),'Escribe un correo válido para recibir tu pedido.']};
  if(deliveryMode()==='envio')Object.assign(validations,{customerAddress:[$('#customerAddress').value.trim().length>=4,'Escribe la calle y el número.'],customerCommune:[$('#customerCommune').value.trim().length>=2,'Escribe tu comuna.'],customerRegion:[!!$('#customerRegion').value,'Selecciona tu región.']});
  for(const [id,[valid,message]] of Object.entries(validations))$('#'+id).setCustomValidity(valid?'':message);
@@ -61,12 +77,12 @@ function validateCheckout(){
 $$('#orderForm input,#orderForm select,#orderForm textarea').forEach(input=>input.addEventListener('input',()=>{input.setCustomValidity('');$('#checkoutError').hidden=true;$('#draftStatus').textContent='';}));
 function checkoutPayload(){return {schema_version:1,currency:'CLP',items:cartEntries().map(p=>({id:p.id,quantity:p.qty})),promotion_code:welcomeApplied?'BIENVENIDA5':null,customer:{name:$('#customer').value.trim(),email:$('#customerEmail').value.trim(),phone:$('#customerPhone').value.trim()},delivery:{mode:deliveryMode(),address:deliveryMode()==='envio'?{street:$('#customerAddress').value.trim(),apartment:$('#customerApartment').value.trim(),commune:$('#customerCommune').value.trim(),region:$('#customerRegion').value}:null},gift:$('#isGift').checked,note:$('#orderNote').value.trim()};}
 function setCheckoutStage(stage){checkoutStage=stage;const reviewing=stage==='review';$('#checkoutDetails').hidden=reviewing;$('#checkoutReview').hidden=!reviewing;$('#reviewOrder').hidden=reviewing;$('#detailsStep').toggleAttribute('aria-current',!reviewing);$('#reviewStep').toggleAttribute('aria-current',reviewing);(reviewing?$('#reviewStep'):$('#detailsStep')).setAttribute('aria-current','step');$('#reviewStep').classList.toggle('active',reviewing);if(reviewing)renderCheckoutReview();$('#orderDialog').scrollTop=0;}
-function renderCheckoutReview(){const payload=checkoutPayload(),price=checkoutPricing();let address=payload.delivery.mode==='envio'?`${escapeHtml(payload.delivery.address.street)}<br>${escapeHtml(payload.delivery.address.commune)}, ${escapeHtml(payload.delivery.address.region)}`:'Retiro con Camicat · punto y horario por coordinar';$('#reviewCustomer').innerHTML=`<p><b>${escapeHtml(payload.customer.name)}</b><br>${escapeHtml(payload.customer.email)}</p><p><b>${payload.delivery.mode==='envio'?'Envío a domicilio':'Retiro coordinado'}</b><br>${address}</p>${payload.gift?'<p>Es para regalo</p>':''}${payload.note?`<p>Nota: ${escapeHtml(payload.note)}</p>`:''}`;$('#reviewLines').innerHTML=checkoutLineMarkup();$('#reviewTotals').innerHTML=`<div><span>Subtotal</span><b>${money(price.subtotal)}</b></div>${welcomeApplied?`<div class="discount-row"><span>BIENVENIDA5 · 5%</span><b>−${money(price.discount)}</b></div>`:''}<div><span>Entrega</span><b>${checkoutShippingLabel(price.shipping)}</b></div><div class="grand-total"><span>${checkoutTotalLabel(price.shipping)}</span><b>${money(price.grandTotal)}</b></div>${price.shipping===null?'<p class="muted">Falta confirmar el costo de despacho antes de pagar.</p>':''}`;const blocked=!cartEntries().length||cartHasConflicts(),direct=price.shipping!==null&&cartEntries().every(item=>item.available&&(item.stock===null||item.stock>=item.qty));
+function renderCheckoutReview(){const payload=checkoutPayload(),price=checkoutPricing();let address=payload.delivery.mode==='envio'?`${escapeHtml(payload.delivery.address.street)}<br>${escapeHtml(payload.delivery.address.commune)}, ${escapeHtml(payload.delivery.address.region)}`:'Retiro con Camicat · punto y horario por coordinar';$('#reviewCustomer').innerHTML=`<p><b>${escapeHtml(payload.customer.name)}</b><br>${escapeHtml(payload.customer.email)}</p><p><b>${payload.delivery.mode==='envio'?'Envío a domicilio':'Retiro coordinado'}</b><br>${address}</p>${payload.gift?'<p>Es para regalo</p>':''}${payload.note?`<p>Nota: ${escapeHtml(payload.note)}</p>`:''}`;$('#reviewLines').innerHTML=checkoutLineMarkup();$('#reviewTotals').innerHTML=`<div><span>Subtotal</span><b>${money(price.subtotal)}</b></div>${welcomeApplied?`<div class="discount-row"><span>BIENVENIDA5 · 5%</span><b>−${money(price.discount)}</b></div>`:''}<div><span>Entrega</span><b>${checkoutShippingLabel(price.shipping)}</b></div><div class="grand-total"><span>${checkoutTotalLabel(price.shipping)}</span><b>${money(price.grandTotal)}</b></div>${price.shipping===null?'<p class="muted">Falta confirmar el costo de despacho antes de pagar.</p>':''}`;const blocked=!cartEntries().length||cartHasConflicts()||cartNeedsQuote(),direct=price.shipping!==null&&cartEntries().every(item=>item.available&&(item.stock===null||item.stock>=item.qty));
  $('#reviewPaymentTitle').textContent=direct?'Tu siguiente paso es pagar':'Confirma tu selección con el taller';
  $('#reviewPaymentText').textContent=direct?'Confirmaremos el stock antes de enviarte a Webpay. El seguimiento aparece solo cuando se apruebe el pago.':'Camicat revisará la disponibilidad y el total. Recibirás un enlace de pago cuando esté confirmado.';
  $('#requestCatalogOrder').textContent=direct?'Continuar al pago':'Registrar pedido';$('#reviewStockNotice').hidden=!blocked;$('#requestCatalogOrder').disabled=blocked;$('#contactOrder').hidden=blocked;if(blocked)$('#contactOrder').removeAttribute('href');else $('#contactOrder').href='https://wa.me/56979647238?text='+encodeURIComponent(checkoutMessage());}
 function checkoutMessage(){const p=checkoutPayload(),price=checkoutPricing();return `Hola Camicat, soy ${p.customer.name}. Quisiera consultar por mi selección:\n\n${cartEntries().map(item=>`• ${item.qty} × ${item.name}: ${money(item.qty*item.price)} (referencial)`).join('\n')}\n\nSubtotal: ${money(price.subtotal)}\n${welcomeApplied?`BIENVENIDA5 (5%): −${money(price.discount)}\n`:''}Total referencial${price.shipping===null?' de productos':''}: ${money(price.grandTotal)}\n${p.delivery.mode==='envio'?`Envío: ${p.delivery.address.commune}, ${p.delivery.address.region}. Costo: ${price.shipping===null?'por confirmar':money(price.shipping)}.`:'Retiro: punto y horario por coordinar.'}${p.gift?'\nEs para regalo.':''}${p.note?'\nNota: '+p.note:''}\n¿Me confirman precios y disponibilidad? Aún no he pagado. Gracias.`;}
-$('#checkout').onclick=()=>{if(!cartEntries().length||cartHasConflicts())return;$('#cartDialog').close();setCheckoutStage('details');$('#checkoutError').hidden=true;renderCheckoutTotals();openDialog('#orderDialog');};
+$('#checkout').onclick=()=>{if(!cartEntries().length||cartHasConflicts()||cartNeedsQuote())return;$('#cartDialog').close();setCheckoutStage('details');$('#checkoutError').hidden=true;renderCheckoutTotals();openDialog('#orderDialog');};
 $('#orderForm').onsubmit=e=>{e.preventDefault();if(!cartEntries().length||cartHasConflicts()){toast('Revisa tu carrito antes de continuar.');return}if(validateCheckout())setCheckoutStage('review');};
 $('#editCheckout').onclick=()=>setCheckoutStage('details');
 $('#saveDraft').onclick=()=>{if(!validateCheckout())return;const draft={mode:deliveryMode(),status:'draft'};if(write('-checkout-draft',draft))$('#draftStatus').textContent='Guardamos la modalidad de entrega en este dispositivo. Los datos personales no se guardan.';};

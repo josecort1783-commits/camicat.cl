@@ -35,7 +35,7 @@
 
 /* One design, distinct photographed colors and underlying sellable variants. */
 .catalog-variants { display: grid; justify-items: start; gap: 3px; margin-top: 7px; min-width: 0; }
-.catalog-variant-caption { color: var(--collection-muted, inherit); font-size: .8rem; line-height: 1.3; }
+.catalog-variant-caption { color: var(--collection-muted, inherit); font-size: .8rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .catalog-variant-caption strong { color: var(--collection-ink, inherit); font-weight: 650; }
 .catalog-variant-swatches { display: flex; flex-wrap: wrap; gap: 1px 3px; margin-left: -3px; }
 .catalog-variant-swatches .catalog-variant-button {

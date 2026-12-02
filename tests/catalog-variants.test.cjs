@@ -32,6 +32,7 @@ test('catalog card groups explicit colors and adds the selected SKU without coll
   assert.equal(d.activeElement,selected);
   assert.equal(selected.getAttribute('aria-pressed'),'true');
   const updated=selected.closest('.product-card');
+  assert.equal(updated,card,'variant selection updates the card in place');
   assert.match(updated.querySelector('img').src,/pieza-02\.webp$/);
   assert.match(updated.querySelector('.product-meta b').textContent,/12\.000/);
   updated.querySelector('[data-add]').click();
@@ -48,9 +49,15 @@ test('product dialog changes real photo and SKU without reopening; color search 
   const d=dom.window.document;
   d.querySelector('[data-view="taller-anillo-rosado"]').click();
   assert.equal(d.querySelector('#detailProductTitle').textContent,'Anillos enrejados');
-  d.querySelector('[data-detail-variant="taller-anillo-azul"]').click();
+  const stage=d.querySelector('.detail-photo'),gallery=d.querySelector('.detail-gallery'),button=d.querySelector('[data-detail-variant="taller-anillo-azul"]');
+  assert.ok(!d.querySelector('#productDetail [data-full-photo],#productDetail .detail-facts'));
+  button.click();
+  assert.equal(d.querySelector('.detail-photo'),stage);
+  assert.equal(d.querySelector('.detail-gallery'),gallery);
+  assert.equal(d.querySelector('#productDetail .detail-stock').textContent,'Última unidad');
+  assert.equal(d.querySelector('#detailAdd').textContent,'Agregar al carrito');
   const selected=d.querySelector('[data-detail-variant="taller-anillo-azul"]');
-  assert.equal(d.activeElement,selected);
+  assert.equal(selected,button);
   assert.equal(selected.getAttribute('aria-pressed'),'true');
   assert.match(d.querySelector('.detail-photo img').src,/pieza-02\.webp$/);
   d.querySelector('#detailAdd').click();
