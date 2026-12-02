@@ -1,35 +1,72 @@
 'use strict';
-// Refresh only when returning to an open tab. Preserve the last good response on errors.
+// Show the last valid public catalogue while reconnecting. Only the live
+// catalogue can remove items or adjust quantities saved in the cart.
 (()=>{
- let inFlight=null,lastAttempt=0,loadedRevision=null;
- function refresh(){
-  if(inFlight)return inFlight;
-  if(Date.now()-lastAttempt<30000)return Promise.resolve();
+ const snapshotKey=KEY+'-catalog-snapshot-v1', maxAge=12*60*60*1000;
+ let inFlight=null,lastAttempt=0,loadedRevision=null,reconnectPending=false;
+ function validRow(row){
+  const items=row?.products;
+  return Number.isSafeInteger(row?.revision)&&row.revision>=0&&Array.isArray(items)&&items.length<=300&&
+   items.every(p=>validProduct(p)&&(p.stock===null||Number.isInteger(p.stock)&&p.stock>=0&&p.stock<=99999)&&p.visible===true)&&
+   new Set(items.map(p=>p.id)).size===items.length;
+ }
+ function display(row,live){
+  const previous=live?JSON.stringify(cart):null;
+  const dialog=$('#productDialog'),detailId=live&&dialog.open?$('#productDetail').dataset.productId:null;
+  const family=(items,id)=>{
+   const item=items.find(p=>p.id===id),key=item&&variantKey(item);
+   return !item?[]:key?items.filter(p=>variantKey(p)===key):[item];
+  };
+  const oldDetail=detailId?JSON.stringify(family(products,detailId)):null;
+  products=row.products.map(p=>({...p,available:p.available&&(p.stock===null||p.stock>0)}));
+  if(live){
+   const byId=new Map(products.map(p=>[p.id,p]));
+   for(const id of Object.keys(cart)){
+    const p=byId.get(id);
+    if(!p)delete cart[id];
+    else if(quantityLimit(p)>0)cart[id]=Math.min(cart[id],quantityLimit(p));
+   }
+   if(previous!==JSON.stringify(cart))write('-cart',cart);
+  }
+  document.documentElement.dataset.catalogSource=live?'supabase':'snapshot';
+  renderProducts();renderCart();renderHighlights();
+  if(typeof syncAtelierCatalog==='function')syncAtelierCatalog();
+  if(typeof renderSeasonalEdit==='function')renderSeasonalEdit();
+  if(detailId&&dialog.open){
+   const current=family(products,detailId);
+   if(!current.length){dialog.close();toast('Esta pieza ya no está en el catálogo.');}
+   else if(oldDetail!==JSON.stringify(current)){detailFamily='';showProduct(detailId);}
+  }
+  if(live&&previous!==JSON.stringify(cart))$('#cartLiveStatus').textContent='Actualizamos tu selección según la disponibilidad del catálogo.';
+ }
+ function cached(){
+  try{
+   const value=JSON.parse(localStorage.getItem(snapshotKey)||'null'),age=Date.now()-value?.savedAt;
+   return Number.isFinite(age)&&age>=0&&age<maxAge&&validRow(value.row)?value.row:null;
+  }catch{return null;}
+ }
+ const initial=cached();
+ if(initial)display(initial,false);
+ function refresh(force=false){
+  if(inFlight){if(force)reconnectPending=true;return inFlight;}
+  if(!force&&Date.now()-lastAttempt<30000)return Promise.resolve();
   lastAttempt=Date.now();
   inFlight=(async()=>{
-   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000);
    try{
-    const response=await fetch('https://wbqpcunyzvdvhaiduyem.supabase.co/rest/v1/camicat_public_catalog?id=eq.main&select=revision,products',{headers:{apikey:'sb_publishable_cYM7lEnUtR51n2-Gqhv5kQ_TKbRnu_h'},cache:'no-store',signal:controller.signal});
-    if(!response.ok)return;
-    const data=await response.json(),row=data?.[0],items=row?.products;
-    if(!Array.isArray(items)||items.length>300||!items.every(p=>validProduct(p)&&(p.stock===null||Number.isInteger(p.stock)&&p.stock>=0&&p.stock<=99999)&&p.visible===true)||new Set(items.map(p=>p.id)).size!==items.length)return;
-    if(row.revision!==undefined&&loadedRevision===row.revision)return;
-    const previous=JSON.stringify(cart);
-    products=items.map(p=>({...p,available:p.available&&(p.stock===null||p.stock>0)}));
-    const byId=new Map(products.map(p=>[p.id,p]));
-    for(const id of Object.keys(cart)){const p=byId.get(id);if(!p)delete cart[id];else if(quantityLimit(p)>0)cart[id]=Math.min(cart[id],quantityLimit(p));}
-    if(previous!==JSON.stringify(cart))write('-cart',cart);
-    renderProducts();renderCart();renderHighlights();syncAtelierCatalog();
-    if(typeof renderSeasonalEdit==='function')renderSeasonalEdit();
-    if(previous!==JSON.stringify(cart))$('#cartLiveStatus').textContent='Actualizamos tu selección según la disponibilidad del catálogo.';
-    loadedRevision=row.revision;
-    document.documentElement.dataset.catalogSource='supabase';
-   }catch{/* Keep the existing catalogue when offline. */}
+    const result=await fetch('https://wbqpcunyzvdvhaiduyem.supabase.co/rest/v1/camicat_public_catalog?id=eq.main&select=revision,products',{headers:{apikey:'sb_publishable_cYM7lEnUtR51n2-Gqhv5kQ_TKbRnu_h'},cache:'no-store',signal:controller.signal});
+    if(!result.ok)return;
+    const row=(await result.json())?.[0];
+    if(!validRow(row)||row.revision<(loadedRevision??initial?.revision??-1))return;
+    if(row.revision!==loadedRevision){display(row,true);loadedRevision=row.revision;}
+    try{localStorage.setItem(snapshotKey,JSON.stringify({savedAt:Date.now(),row}));}catch{/* Low-storage visitors can still shop. */}
+   }catch{/* Keep the last good catalogue on an interrupted or slow connection. */}
    finally{clearTimeout(timeout);}
-  })().finally(()=>{inFlight=null;});
+  })().finally(()=>{inFlight=null;if(reconnectPending){reconnectPending=false;void refresh(true);}});
   return inFlight;
  }
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refresh();});
  window.addEventListener('pageshow',event=>{if(event.persisted)void refresh();});
- return refresh();
+ window.addEventListener('online',()=>{void refresh(true);});
+ void refresh();
 })();

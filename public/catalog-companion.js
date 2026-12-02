@@ -42,28 +42,34 @@
   }
   updateCompare();
  }
- function makeCompareButtons(){
-  for(const card of grid.querySelectorAll('.product-card')){
-   const add=card.querySelector('[data-add]');
-   if(!add||card.querySelector('[data-compare]'))continue;
-   const p=find(add.dataset.add);
-   if(!p)continue;
-   const b=document.createElement('button');
-   b.type='button';b.className='compare-toggle';b.dataset.compare=p.id;
-   b.setAttribute('aria-label',`Comparar: ${p.name}`);
+ function syncCompareButton(card){
+  const add=card.querySelector('[data-add]'),p=add&&find(add.dataset.add);
+  if(!p)return;
+  let b=card.querySelector('[data-compare]');
+  if(!b){
+   b=document.createElement('button');
+   b.type='button';b.className='compare-toggle';
    b.innerHTML='<span aria-hidden="true"></span>Comparar';
    add.after(b);
   }
+  b.dataset.compare=p.id;
+  b.setAttribute('aria-label',`Comparar: ${p.name}`);
+  b.setAttribute('aria-pressed',String(compare.includes(p.id)));
  }
+ function makeCompareButtons(){grid.querySelectorAll('.product-card').forEach(syncCompareButton);}
+ grid.addEventListener('camicat:variant-selected',event=>{
+  const card=event.target.closest('.product-card');
+  if(card)syncCompareButton(card);
+ });
  function showComparison(){
   const current=picked();
   if(current.length<2||dialog.open)return;
   $('#compareDetails').style.setProperty('--compare-cols',current.length);
   $('#compareDetails').innerHTML=current.map(p=>{
    const facts=productFacts(p);
-   const availability=!quantityLimit(p)?'Agotada':Number.isInteger(p.stock)?'Disponible según catálogo':'Stock por confirmar';
-   const rows=[['Categoría',p.category],['Material',facts.material],['Medidas',facts.dimensions],['Disponibilidad',availability]];
-   return `<article class="compare-piece">${photo(p,184,144)}<div class="compare-piece-content"><h3>${escapeHtml(p.name)}</h3><p class="compare-price">${p.price>0?money(p.price):'Consultar precio'}</p><dl>${rows.map(([key,value])=>`<div><dt>${key}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl><button type="button" class="companion-primary" data-compare-view="${escapeHtml(p.id)}" aria-label="Ver pieza: ${escapeHtml(p.name)}">Ver pieza</button></div></article>`;
+   const availability=!quantityLimit(p)?'Agotada':'Disponible';
+   const rows=[['Categoría',catalogCategory(p)],['Material',facts.material],['Medidas',facts.dimensions],['Disponibilidad',availability]].filter(([,value])=>value);
+   return `<article class="compare-piece">${photo(p,184,144)}<div class="compare-piece-content"><h3>${escapeHtml(p.name)}</h3><p class="compare-price">${p.price>0?money(p.price):quotePriceLabel(p)}</p><dl>${rows.map(([key,value])=>`<div><dt>${key}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl><button type="button" class="companion-primary" data-compare-view="${escapeHtml(p.id)}" aria-label="Ver pieza: ${escapeHtml(p.name)}">Ver pieza</button></div></article>`;
   }).join('');
   openDialog('#compareDialog');
   $('#compareTitle').focus();

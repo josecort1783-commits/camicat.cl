@@ -1,0 +1,73 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {Script}=require('node:vm');
+const {JSDOM}=require('jsdom');
+const src=f=>readFileSync('public/'+f,'utf8');
+const key='camicat-prototype-v1';
+const snap=key+'-catalog-snapshot-v1';
+const tick=()=>new Promise(setImmediate);
+function fixture(){
+ const dom=new JSDOM(src('index.html'),{url:'https://www.camicat.cl/',runScripts:'outside-only'});
+ const {window:w}=dom;const d=w.document;
+ w.structuredClone=structuredClone;
+ w.matchMedia=()=>({matches:true,addEventListener(){}});
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+ w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
+ const rows=JSON.parse(d.querySelector('#catalogSeed').textContent);
+ const load=name=>new Script(src(name),{filename:name}).runInContext(dom.getInternalVMContext());
+ return {w,d,rows,dom,load,$:s=>d.querySelector(s)};
+}
+test('compare follows the selected color without losing previous picks and labels references',()=>{
+ const f=fixture(),{dom,d,w,$,load,rows}=f;try{
+  for(const p of rows)if(p.id.startsWith('taller-anillo'))p.referencePrice=15000;
+  $('#catalogSeed').textContent=JSON.stringify(rows);load('app.js');load('catalog-companion.js');
+  const picker=$('[data-card-variant="taller-anillo-azul"]'),card=picker.closest('.product-card');
+  const button=card.querySelector('[data-compare]');button.click();
+  const original=button.dataset.compare;picker.click();
+  assert.equal(button.dataset.compare,'taller-anillo-azul');
+  assert.equal(button.getAttribute('aria-pressed'),'false');
+  assert.ok(d.querySelector('[data-compare-remove="'+original+'"]'));
+  button.click();$('#compareOpen').click();
+  assert.equal($('#compareDialog').open,true);
+  assert.equal(d.querySelectorAll('.compare-piece').length,2);
+  assert.match($('#compareDetails').textContent,/15\.000 referencial/);
+  assert.match($('#compareDetails').textContent,/Anillos/);
+  assert.doesNotMatch($('#compareDetails').textContent,/Stock por confirmar/);
+ }finally{dom.window.close();}
+});
+test('cached catalog keeps a cart through failed fetch, reconnects immediately and closes a retired product',async()=>{
+ const {dom,w,d,$,load,rows}=fixture();try{
+  const only={...rows[0],id:'taller-solo-en-cache',name:'Flor visible desde caché',referencePrice:12000};
+  w.localStorage.setItem(snap,JSON.stringify({savedAt:Date.now(),row:{revision:5,products:[...rows,only]}}));
+  w.localStorage.setItem(key+'-cart',JSON.stringify({'taller-solo-en-cache':1,'taller-anillo-rosado':1}));
+  let attempts=0;
+  w.fetch=async()=>{attempts++;if(attempts===1)throw Error('offline');return {ok:true,json:async()=>[{revision:6,products:rows}]};};
+  load('app.js');load('cloud-catalog.js');
+  await tick();
+  assert.equal(attempts,1);
+  assert.equal(d.documentElement.dataset.catalogSource,'snapshot');
+  assert.equal(JSON.parse(w.localStorage.getItem(key+'-cart'))['taller-solo-en-cache'],1);
+  $('#search').value='desde caché';$('#search').dispatchEvent(new w.Event('input'));
+  $('[data-view="taller-solo-en-cache"]').click();assert.equal($('#productDialog').open,true);
+  w.dispatchEvent(new w.Event('online'));await tick();
+  assert.equal(attempts,2);
+  assert.equal(d.documentElement.dataset.catalogSource,'supabase');
+  assert.equal($('#productDialog').open,false);
+  assert.deepEqual(JSON.parse(w.localStorage.getItem(key+'-cart')),{'taller-anillo-rosado':1});
+  assert.equal(JSON.parse(w.localStorage.getItem(snap)).row.revision,6);
+ }finally{dom.window.close();}
+});
+
+test('a connection recovery during a pending request retries once after it settles',async()=>{
+ const {dom,w,d,load,rows}=fixture();try{
+  let failFirst,attempts=0;
+  w.fetch=()=>++attempts===1?new Promise((_,reject)=>{failFirst=reject;}):Promise.resolve({ok:true,json:async()=>[{revision:9,products:rows}]});
+  load('app.js');load('cloud-catalog.js');
+  w.dispatchEvent(new w.Event('online'));w.dispatchEvent(new w.Event('online'));
+  assert.equal(attempts,1);
+  failFirst(Error('initial request lost'));await tick();
+  assert.equal(attempts,2);
+  assert.equal(d.documentElement.dataset.catalogSource,'supabase');
+ }finally{dom.window.close();}
+});

@@ -159,7 +159,7 @@ function renderProducts(){
 const featureDefaults=new Set(['flor-dorada','collar-color','borlas-jardin']);
 function renderHighlights(){
  const featured=products.filter(p=>(p.featured??featureDefaults.has(p.id))&&p.visible!==false&&p.available&&p.stock!==0).slice(0,3);
- $('#featureProducts').innerHTML=featured.map(p=>`<article class="feature-piece"><button class="feature-piece-button" data-feature-view="${escapeHtml(p.id)}" aria-label="Ver detalles de ${escapeHtml(p.name)}"><span class="feature-photo"><img src="${p.image}" alt="" loading="lazy" width="360" height="420"></span><span class="feature-piece-copy"><small>${escapeHtml(p.category)}</small><strong>${escapeHtml(p.name)}</strong><span class="feature-price">${p.price>0?money(p.price):'Consultar precio'}</span></span><span class="feature-arrow" aria-hidden="true">${uiIcon('arrow-up-right')}</span></button></article>`).join('');
+ $('#featureProducts').innerHTML=featured.map(p=>`<article class="feature-piece"><button class="feature-piece-button" data-feature-view="${escapeHtml(p.id)}" aria-label="Ver detalles de ${escapeHtml(p.name)}"><span class="feature-photo"><img src="${p.image}" alt="" loading="lazy" width="360" height="420"></span><span class="feature-piece-copy"><small>${escapeHtml(p.category)}</small><strong>${escapeHtml(p.name)}</strong><span class="feature-price">${p.price>0?money(p.price):priceReference(p)?quotePriceLabel(p):'Consultar precio'}</span></span><span class="feature-arrow" aria-hidden="true">${uiIcon('arrow-up-right')}</span></button></article>`).join('');
  $('#featureEmpty').hidden=featured.length!==0;
 }
 $('#featureProducts').addEventListener('click',event=>{const button=event.target.closest('[data-feature-view]');if(button)showProduct(button.dataset.featureView);});
@@ -186,6 +186,7 @@ function selectCatalogVariant(p,card){
  card.querySelector('.product-meta b').textContent=p.price>0?money(p.price):priceReference(p)?quotePriceLabel(p):'Consultar precio';
  card.querySelector('.catalog-variant-caption strong').textContent=variantLabel(p.colorName);
  card.querySelectorAll('[data-card-variant]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cardVariant===id)));
+ card.dispatchEvent(new CustomEvent('camicat:variant-selected',{bubbles:true}));
 }
 $('#products').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.cardVariant){
@@ -217,6 +218,7 @@ function showProduct(id){
  const dialog=$('#productDialog'),key=variantKey(p),options=key?products.filter(v=>variantKey(v)===key):[];
  const family=options.length>1?key:id,title=options.length>1?variantLabel(p.groupName):p.name;
  const detail=$('#productDetail'),sameFamily=dialog.open&&detailFamily===family;
+ detail.dataset.productId=id;
  const related=options.length>1?options:[p];
  const knownGallery=related.some(v=>detailPictures(v).length>1);
  const knownStone=related.some(v=>variantLabel(v.stoneName));
