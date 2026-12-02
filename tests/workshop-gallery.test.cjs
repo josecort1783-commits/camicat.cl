@@ -5,48 +5,18 @@ const { pathToFileURL } = require('node:url');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const root = path.resolve(__dirname, '..');
-async function setup() {
- const { workshopPhotos } = await import(pathToFileURL(path.join(root, 'public/workshop-photos.mjs')));
- const dom = new JSDOM(readFileSync(path.join(root, 'public/index.html'), 'utf8'), {url:'https://www.camicat.cl/',runScripts:'outside-only'});
- dom.window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
- dom.window.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new dom.window.Event('close'));};
- dom.window.HTMLElement.prototype.scrollIntoView=function(){};
- dom.window.workshopPhotos=workshopPhotos;
- dom.window.eval(readFileSync(path.join(root, 'public/workshop-gallery.js'),'utf8').replace(/^import .*?;\n/,''));
- return {dom,doc:dom.window.document,groups:workshopPhotos};
+function storefront(){
+ const dom=new JSDOM(readFileSync(path.join(root,'public/index.html'),'utf8'),{url:'https://www.camicat.cl/',runScripts:'outside-only'}),w=dom.window;
+ w.structuredClone=structuredClone;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};w.eval(readFileSync(path.join(root,'public/app.js'),'utf8'));return dom;
 }
-test('31 real photos are available without assigning unconfirmed prices or stock',async()=>{
- const {dom,doc,groups}=await setup();
- assert.equal(groups.flatMap(x=>x.photos).length,31);
- for(const group of groups)for(const photo of group.photos){assert.ok(existsSync(path.join(root,'public',photo.src)));assert.ok(photo.zoom>=1&&photo.zoom<=2);}
- assert.equal(doc.querySelectorAll('.workshop-card').length,8);
- assert.equal([...doc.querySelectorAll('.workshop-card')].filter(x=>!x.hidden).length,4);
- doc.querySelector('#workshopShowMore').click();
- assert.equal([...doc.querySelectorAll('.workshop-card')].filter(x=>!x.hidden).length,8);
- assert.equal(doc.querySelector('#workshopShowMore').getAttribute('aria-expanded'),'true');
- assert.equal(doc.querySelectorAll('.workshop-card [data-add]').length,0);
- dom.window.close();
+test('a single owner-editable catalogue contains 26 real pieces and all 31 photos without invented prices',()=>{
+ const items=JSON.parse(readFileSync(path.join(root,'public/catalog-real.json'),'utf8')),admin=JSON.parse(readFileSync(path.join(root,'admin-src/src/seed.json'),'utf8'));
+ assert.deepEqual(items,admin);assert.equal(items.length,26);assert.ok(items.every(p=>p.price===0&&p.stock===null));
+ const images=items.flatMap(p=>[p.image,...p.gallery]);assert.equal(new Set(images).size,31);for(const image of images)assert.ok(existsSync(path.join(root,'public',image)));
+ const dom=storefront();try{const d=dom.window.document;assert.equal(d.querySelector('#workshopPhotoGrid'),null);assert.equal(d.querySelector('#resultCount').textContent,'26 piezas');assert.ok(!d.querySelector('.quick-add:not([data-view]):not([disabled])'));assert.match(d.querySelector('#products').textContent,/Consultar precio/);}finally{dom.window.close();}
 });
-test('choosing a photo updates the full image and the WhatsApp reference without sending it',async()=>{
- const {dom,doc}=await setup();
- const card=doc.querySelector('#workshop-anillos-alambre');
- card.querySelectorAll('.workshop-thumbs button')[2].click();
- assert.equal(card.querySelector('.workshop-colour').textContent,'Turquesa');
- assert.equal(card.querySelectorAll('[aria-pressed="true"]').length,1);
- const url=new URL(card.querySelector('.workshop-consult').href);
- assert.match(url.searchParams.get('text'),/Turquesa|turquesa/);
- assert.match(url.searchParams.get('text'),/https:\/\/www.camicat.cl\/assets\/taller\/pieza-03.webp/);
- card.querySelector('.workshop-frame').click();
- assert.equal(doc.querySelector('#workshopPhotoDialog').open,true);
- assert.match(doc.querySelector('#workshopFullImage').src,/pieza-03.webp$/);
- doc.querySelector('#workshopPhotoNext').click();
- assert.equal(doc.querySelector('#workshopPhotoPosition').textContent,'4 / 4');
- assert.match(doc.querySelector('#workshopFullImage').src,/pieza-04.webp$/);
- doc.querySelector('#workshopPhotoNext').click();
- assert.equal(doc.querySelector('#workshopPhotoPosition').textContent,'1 / 4');
- doc.querySelector('#workshopPhotoClose').click();
- assert.equal(doc.querySelector('#workshopPhotoDialog').open,false);
- dom.window.close();
+test('the product gallery switches real photographs and pending prices cannot enter the basket',()=>{
+ const dom=storefront();try{const d=dom.window.document;d.querySelector('[data-view="taller-abanico-claro"]').click();assert.equal(d.querySelector('#productDialog').open,true);assert.equal(d.querySelector('#detailAdd').disabled,true);assert.equal(d.querySelectorAll('.detail-gallery button').length,2);d.querySelectorAll('.detail-gallery button')[1].click();assert.match(d.querySelector('.detail-photo img').src,/pieza-13.webp$/);assert.match(d.querySelector('#detailContact').href,/wa.me/);assert.equal(d.querySelector('#cartCount').textContent,'0');}finally{dom.window.close();}
 });
 test('3D fit keeps the complete rotating bounding sphere inside portrait and landscape views',async()=>{
  const {jewelryFitDistance}=await import(pathToFileURL(path.join(root,'public/jewel-view-math.mjs')));

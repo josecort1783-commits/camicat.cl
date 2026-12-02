@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),{readFileSync}=require('node:fs'),{JSDOM}=require('jsdom');
 function setup(facts=null){
  const dom=new JSDOM(readFileSync('public/index.html','utf8'),{url:'https://www.camicat.cl/',runScripts:'outside-only'}),w=dom.window,d=w.document,$=id=>d.getElementById(id);
- if(facts){const seed=JSON.parse($('catalogSeed').textContent);Object.assign(seed[0],facts);$('catalogSeed').textContent=JSON.stringify(seed)}
+ const seed=JSON.parse(readFileSync('admin-src/tests/fixtures/legacy-catalog.json','utf8'));if(facts)Object.assign(seed[0],facts);$('catalogSeed').textContent=JSON.stringify(seed);
  w.structuredClone=structuredClone;w.matchMedia=()=>({matches:true,addEventListener(){}});w.requestAnimationFrame=fn=>{fn();return 1};w.HTMLElement.prototype.scrollIntoView=function(){};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
  for(const file of ['app.js','checkout-quote.js','custom-jewel.js'])new (require('node:vm').Script)(readFileSync('public/'+file,'utf8'),{filename:file}).runInContext(dom.getInternalVMContext());
@@ -18,7 +18,7 @@ test('los datos confirmados se muestran escapados y agregar conserva el precio r
  const t=setup({material:'Alambre <b>prueba</b>',dimensions:'3 cm',care:'Cuidado de prueba',variants:'Tono de prueba',delivery:'Condición de prueba',stock:2}),{$,d}=t;try{
   d.querySelector('[data-view="flor-verde"]').click();assert.match($('productDetail').textContent,/Alambre <b>prueba<\/b>/);assert.equal(d.querySelector('.detail-facts dd b'),null);assert.match($('productDetail').textContent,/3 cm/);assert.match($('productDetail').textContent,/Condición de prueba/);
   $('detailAdd').click();assert.equal($('cartDialog').open,true);assert.equal($('cartCount').textContent,'1');assert.match($('cartTotal').textContent,/14.990/);
-  $('checkout').click();$('customer').value='Cliente de prueba';
+  $('checkout').click();$('customer').value='Cliente de prueba';$('customerEmail').value='cliente@example.invalid';$('checkoutEmailConsent').checked=true;
   $('orderForm').dispatchEvent(new t.w.Event('submit',{cancelable:true}));assert.equal($('checkoutReview').hidden,false);
   const link=new URL($('contactOrder').href),message=link.searchParams.get('text');assert.equal(link.hostname,'wa.me');assert.match(message,/Flor Esmeralda/);assert.match(message,/Aún no he pagado/);assert.match(message,/Retiro: punto y horario por coordinar/);
  }finally{t.dom.window.close()}

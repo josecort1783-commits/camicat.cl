@@ -15,12 +15,12 @@ function setPhotoMode(mode){
  $$('[data-photo-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.photoMode===(detail?'detail':'full'))));
  $('#fullPhotoCaption').textContent=(activePhotoKind==='worn'?'Joya puesta':'Fotografía original de Camicat')+(detail?' · acercamiento de la misma foto':' · vista completa');
 }
-function viewCompletePhoto(id,kind='original'){
+function viewCompletePhoto(id,kind='original',selected){
  const product=products.find(item=>item.id===id);
  if(!product)return;
  const worn=kind==='worn'&&productFacts(product).wornImage;
  activePhotoKind=worn?'worn':'original';
- $('#fullPhotoImage').src=worn||product.image;
+ $('#fullPhotoImage').src=worn||(safeImage(selected)?selected:product.image);
  $('#fullPhotoImage').alt=product.name+(worn?' · joya puesta':' · fotografía original de Camicat');
  $('#fullPhotoTitle').textContent=product.name;
  setPhotoMode('full');
@@ -29,5 +29,5 @@ function viewCompletePhoto(id,kind='original'){
 $$('[data-photo-mode]').forEach(button=>button.onclick=()=>setPhotoMode(button.dataset.photoMode));
 $('#productDetail').addEventListener('click',event=>{
  const button=event.target.closest('[data-full-photo]');
- if(button)viewCompletePhoto(button.dataset.fullPhoto,button.dataset.photoKind);
+ if(button)viewCompletePhoto(button.dataset.fullPhoto,button.dataset.photoKind,button.dataset.selectedPhoto);
 });

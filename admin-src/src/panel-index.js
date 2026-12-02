@@ -5,7 +5,7 @@ const audit = document.getElementById('staffAuditNav');
 const mobileAudit = document.getElementById('mobileAuditLink');
 
 function displayPage(focus = false) {
-  const key = location.hash.slice(1);
+  const key = location.hash.slice(1)==='webpayTests'?'pagos':location.hash.slice(1);
   mobileAudit.hidden = audit.hidden;
   const allowed = areas.some(area => area.dataset.panelPage === key)
     && (key !== 'auditoria' || !audit.hidden);

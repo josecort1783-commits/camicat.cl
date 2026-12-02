@@ -2,7 +2,7 @@
 window.CamicatOrders=(()=>{
  const endpoint='https://wbqpcunyzvdvhaiduyem.supabase.co/functions/v1/camicat-orders';
  const apiKey='sb_publishable_cYM7lEnUtR51n2-Gqhv5kQ_TKbRnu_h';
- const states={recibido:'Solicitud recibida',cotizado:'Cotización preparada',confirmado:'Pedido confirmado',preparando:'En preparación',listo:'Listo para retirar',enviado:'Despachado',entregado:'Entregado',cancelado:'Cancelado'};
+ const states={recibido:'Solicitud recibida',cotizado:'Cotización preparada',confirmado:'Pedido confirmado',preparando:'En preparación',listo:'Listo para retirar',enviado:'Despachado',entregado:'Entregado',cancelado:'Cancelado',pago_confirmado:'Pago confirmado'};
  const cap=/^[a-f0-9]{64}$/;
  const money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP'}).format(n);
  const date=s=>new Date(s).toLocaleString('es-CL',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Santiago'});

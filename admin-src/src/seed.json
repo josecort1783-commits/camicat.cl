@@ -1,82 +1,536 @@
 [
   {
-    "id": "flor-verde",
-    "name": "Flor Esmeralda",
-    "price": 14990,
+    "id": "taller-flor-rosada",
+    "name": "Aros de flor rosada",
+    "price": 0,
     "category": "Aros",
-    "image": "assets/joya-0.webp",
-    "description": "Un diseño floral de Camicat con delicados hilos plateados y detalles verdes. Una pieza para darle personalidad a tu look. Materiales y medidas por confirmar.",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-31.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 57,
+      "zoom": 1
+    },
     "available": true,
-    "tag": "Diseño floral"
+    "visible": true,
+    "stock": null,
+    "featured": true,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
   },
   {
-    "id": "flor-dorada",
-    "name": "Flor Dorada",
-    "price": 14990,
-    "category": "Aros",
-    "image": "assets/joya-7.webp",
-    "description": "Flores de líneas doradas y una silueta liviana a la vista. Fotografía original de Camicat. Consulta las dimensiones y materiales antes de comprar.",
+    "id": "taller-anillo-rosado",
+    "name": "Anillo de alambre rosado",
+    "price": 0,
+    "category": "Otros",
+    "productType": "Anillos",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-01.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 39,
+      "zoom": 1.62
+    },
     "available": true,
-    "tag": "Hecho a mano"
+    "visible": true,
+    "stock": null,
+    "featured": true,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
   },
   {
-    "id": "jardin-color",
-    "name": "Jardín de Color",
-    "price": 11990,
-    "category": "Aros",
-    "image": "assets/joya-2.webp",
-    "description": "Una selección de aros con detalles de color y terminaciones claras. Indica a Camicat qué combinación de la fotografía te gustaría consultar.",
+    "id": "taller-anillo-azul",
+    "name": "Anillo de alambre azul",
+    "price": 0,
+    "category": "Otros",
+    "productType": "Anillos",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-02.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 39,
+      "zoom": 1.62
+    },
     "available": true,
-    "tag": "Toques de color"
+    "visible": true,
+    "stock": null,
+    "featured": true,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
   },
   {
-    "id": "negro-dorado",
-    "name": "Noche Dorada",
-    "price": 9990,
-    "category": "Aros",
-    "image": "assets/joya-4.webp",
-    "description": "Un contraste entre tonos negros y dorados para acompañar tus días. La fotografía muestra alternativas de Camicat; confirma el modelo que prefieres.",
+    "id": "taller-anillo-turquesa",
+    "name": "Anillo de alambre turquesa",
+    "price": 0,
+    "category": "Otros",
+    "productType": "Anillos",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-03.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 39,
+      "zoom": 1.62
+    },
     "available": true,
-    "tag": "Para cada día"
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
   },
   {
-    "id": "collar-color",
-    "name": "Encuentro de Color",
-    "price": 12990,
-    "category": "Collares",
-    "image": "assets/joya-8.webp",
-    "description": "Un detalle con tonos turquesa y violeta, cordón oscuro y acentos dorados. Consulta largo, materiales y disponibilidad directamente con Camicat.",
+    "id": "taller-anillo-verde",
+    "name": "Anillo de alambre verde",
+    "price": 0,
+    "category": "Otros",
+    "productType": "Anillos",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-04.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 39,
+      "zoom": 1.62
+    },
     "available": true,
-    "tag": "Con personalidad"
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
   },
   {
-    "id": "flor-turquesa",
-    "name": "Flor Turquesa",
-    "price": 13990,
+    "id": "taller-abanico-claro",
+    "name": "Aros de abanico claros",
+    "price": 0,
     "category": "Aros",
-    "image": "assets/joya-10.webp",
-    "description": "Flores negras con centro dorado y un toque de turquesa que se lleva las miradas. Diseño fotografiado por Camicat. Materiales y medidas por confirmar.",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-11.webp",
+    "gallery": [
+      "assets/taller/pieza-13.webp"
+    ],
+    "photoFrame": {
+      "x": 50,
+      "y": 55,
+      "zoom": 1.04
+    },
     "available": true,
-    "tag": "Contrastes que encantan"
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
   },
   {
-    "id": "borlas-jardin",
-    "name": "Borlas Jardín",
-    "price": 15990,
+    "id": "taller-abanico-negro",
+    "name": "Aros de abanico negros",
+    "price": 0,
     "category": "Aros",
-    "image": "assets/joya-13.webp",
-    "description": "Flores de tonos suaves y borlas verdes. Una combinación que aparece en las publicaciones de Camicat. Confirma materiales, medidas y disponibilidad con la marca.",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-12.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 55,
+      "zoom": 1.04
+    },
     "available": true,
-    "tag": "Flores y borlas"
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
   },
   {
-    "id": "resina-roja",
-    "name": "Rojo Resina",
-    "price": 12990,
+    "id": "taller-flor-plateada",
+    "name": "Aros de flor plateados",
+    "price": 0,
     "category": "Aros",
-    "image": "assets/joya-15.webp",
-    "description": "Diseño de resina roja con detalles negros y dorados, fotografiado por Camicat. Nombre y precio de demostración. Consulta dimensiones y composición.",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-22.webp",
+    "gallery": [
+      "assets/taller/pieza-23.webp"
+    ],
+    "photoFrame": {
+      "x": 50,
+      "y": 58,
+      "zoom": 1.02
+    },
     "available": true,
-    "tag": "Colección resina"
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-flor-abierta-plateada",
+    "name": "Aros de flor abierta plateados",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-09.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 55,
+      "zoom": 1
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-flor-abierta-dorada",
+    "name": "Aros de flor abierta dorados",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-10.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 55,
+      "zoom": 1
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-semicirculo-azul",
+    "name": "Aros de semicírculo azul",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-14.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 53,
+      "zoom": 1.12
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-semicirculo-turquesa",
+    "name": "Aros de semicírculo turquesa",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-15.webp",
+    "gallery": [
+      "assets/taller/pieza-21.webp"
+    ],
+    "photoFrame": {
+      "x": 50,
+      "y": 53,
+      "zoom": 1.12
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-semicirculo-rojo",
+    "name": "Aros de semicírculo rojo",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-16.webp",
+    "gallery": [
+      "assets/taller/pieza-20.webp"
+    ],
+    "photoFrame": {
+      "x": 50,
+      "y": 53,
+      "zoom": 1.12
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-semicirculo-verde",
+    "name": "Aros de semicírculo verde",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-17.webp",
+    "gallery": [
+      "assets/taller/pieza-19.webp"
+    ],
+    "photoFrame": {
+      "x": 50,
+      "y": 53,
+      "zoom": 1.12
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-semicirculo-blanco",
+    "name": "Aros de semicírculo blanco",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-18.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 53,
+      "zoom": 1.12
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-gota-transparente",
+    "name": "Aros de gota transparente",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-24.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 45,
+      "zoom": 1.2
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-gota-turquesa",
+    "name": "Aros de gota turquesa",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-25.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 45,
+      "zoom": 1.2
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-gota-amarillo",
+    "name": "Aros de gota amarillo",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-26.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 45,
+      "zoom": 1.2
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-gota-verde",
+    "name": "Aros de gota verde",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-27.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 45,
+      "zoom": 1.2
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-gota-azul",
+    "name": "Aros de gota azul",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-28.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 45,
+      "zoom": 1.2
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-gota-naranjo",
+    "name": "Aros de gota naranjo",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-29.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 45,
+      "zoom": 1.2
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-cuentas-multicolor",
+    "name": "Aros de cuentas multicolor",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-05.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 54,
+      "zoom": 1.22
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-cuentas-blanco",
+    "name": "Aros de cuentas blanco",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-06.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 54,
+      "zoom": 1.22
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-cuentas-verde",
+    "name": "Aros de cuentas verde",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-07.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 54,
+      "zoom": 1.22
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-cuentas-cafe",
+    "name": "Aros de cuentas café",
+    "price": 0,
+    "category": "Aros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-08.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 54,
+      "zoom": 1.22
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
+  },
+  {
+    "id": "taller-cuentas-colores",
+    "name": "Piezas con cuentas de colores",
+    "price": 0,
+    "category": "Otros",
+    "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
+    "image": "assets/taller/pieza-30.webp",
+    "gallery": [],
+    "photoFrame": {
+      "x": 50,
+      "y": 44,
+      "zoom": 1.1
+    },
+    "available": true,
+    "visible": true,
+    "stock": null,
+    "featured": false,
+    "tag": "Hecho a mano",
+    "source": "taller-20261201"
   }
 ]

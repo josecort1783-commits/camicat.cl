@@ -15,7 +15,7 @@
   const nextSteps={
    recibido:'Juany y Gabriel revisarán tu solicitud y confirmarán disponibilidad, precio y entrega contigo.',
    cotizado:'Revisa el total y las condiciones acordadas con CamiCat antes de confirmar tu pedido.',
-   confirmado:'Tu pedido está confirmado. Aquí podrás consultar los próximos avances del taller y la entrega.',
+   confirmado:'Tu pago ya está confirmado. Juany y Gabriel comenzarán a preparar tus piezas.',
    preparando:'Estamos preparando tus piezas en el taller. Aquí aparecerá la siguiente actualización.',
    listo:'Tu pedido está listo para retirar. Revisa el punto y horario coordinados con CamiCat.',
    enviado:'Tu pedido fue despachado. Revisa los datos de transporte y seguimiento que aparecen aquí.',
@@ -24,7 +24,7 @@
   };
   const followup=node('div');followup.className='order-followup';
   followup.append(node('strong','Qué sigue'),node('p',o.next_step||nextSteps[o.status]||'Consulta los detalles de tu pedido con CamiCat.'));
-  const rows=[heading,followup];
+  const paid=node('p','Pago confirmado · Gracias por apoyar el trabajo de Juany y Gabriel.');paid.className='tracking-paid';const rows=[heading,paid,followup];
   if(o.total!==null)rows.push(node('p','Total informado por Camicat: '+A.money(o.total)));
   else if(o.estimate!==null)rows.push(node('p','Subtotal referencial: '+A.money(o.estimate)));
   if(o.tracking)rows.push(node('p','Número de seguimiento: '+o.tracking));
@@ -39,7 +39,7 @@
   $('trackResult').hidden=true;
   if(!A.cap.test(t)){$('trackStatus').textContent=t?'Ese enlace no corresponde al seguimiento de Camicat.':'';return;}
   $('trackStatus').textContent='Consultando al taller…';
-  try{const data=await A.request('track',{token:t});if(key!==revision)return;show(data);$('trackStatus').textContent='';}catch(e){if(key===revision)$('trackStatus').textContent=e.message;}
+  try{const data=await A.request('track',{token:t});if(key!==revision)return;if(data.order.payment_status!=='paid'){location.replace('/pagar.html#'+t);return;}show(data);$('trackStatus').textContent='';}catch(e){if(key===revision)$('trackStatus').textContent=e.message;}
  }
  $('trackForm').onsubmit=e=>{
   e.preventDefault();let t='';

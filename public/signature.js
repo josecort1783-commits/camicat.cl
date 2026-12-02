@@ -1,9 +1,9 @@
 'use strict';
 // A local, deterministic guide using the actual catalogue. No visitor profile is stored.
 const styleEdits={
- gold:{name:'Luz dorada',daily:['negro-dorado','flor-dorada'],special:['flor-dorada','negro-dorado'],gift:['flor-dorada','flor-verde']},
- garden:{name:'Flores y color',daily:['flor-verde','jardin-color'],special:['borlas-jardin','collar-color'],gift:['borlas-jardin','flor-verde']},
- contrast:{name:'Con carácter',daily:['negro-dorado','flor-turquesa'],special:['resina-roja','flor-turquesa'],gift:['flor-turquesa','resina-roja']}
+ gold:{name:'Luz dorada',daily:['taller-abanico-negro','taller-flor-abierta-dorada'],special:['taller-flor-abierta-dorada','taller-abanico-negro'],gift:['taller-flor-abierta-dorada','taller-anillo-verde']},
+ garden:{name:'Flores y color',daily:['taller-anillo-verde','taller-cuentas-multicolor'],special:['taller-flor-rosada','taller-gota-turquesa'],gift:['taller-flor-rosada','taller-anillo-verde']},
+ contrast:{name:'Con carácter',daily:['taller-abanico-negro','taller-semicirculo-turquesa'],special:['taller-semicirculo-rojo','taller-semicirculo-turquesa'],gift:['taller-semicirculo-turquesa','taller-semicirculo-rojo']}
 };
 let styleMood=null,styleStage=1;
 function stylePanel(stage){
@@ -25,7 +25,7 @@ $$('[data-style-occasion]').forEach(button=>button.addEventListener('click',()=>
  const edit=styleEdits[styleMood],occasion=button.dataset.styleOccasion;if(!edit||!edit[occasion])return;
  const picks=edit[occasion].map(id=>products.find(p=>p.id===id&&p.available)).filter(Boolean);
  $('#styleResultIntro').textContent={daily:'Detalles para acompañarte en lo cotidiano.',special:'Formas y colores para darle intención a tu look.',gift:'Dos ideas para un regalo con personalidad.'}[occasion];
- $('#styleResults').innerHTML=picks.length?picks.map(p=>`<article class="style-pick"><button class="style-pick-photo" data-style-view="${escapeHtml(p.id)}" aria-label="Ver detalles de ${escapeHtml(p.name)}"><img src="${p.image}" alt="${escapeHtml(p.name)} de Camicat" width="360" height="640"></button><h3>${escapeHtml(p.name)}</h3><p>${money(p.price)} <small>referencial</small></p><button class="button secondary" data-style-view="${escapeHtml(p.id)}">Ver pieza ${uiIcon('arrow-up-right')}</button></article>`).join(''):'<p class="style-hint">Las piezas de esta selección no están disponibles en el catálogo actual. Prueba otro estilo o explora la tienda.</p>';
+ $('#styleResults').innerHTML=picks.length?picks.map(p=>`<article class="style-pick"><button class="style-pick-photo" data-style-view="${escapeHtml(p.id)}" aria-label="Ver detalles de ${escapeHtml(p.name)}"><img src="${p.image}" alt="${escapeHtml(p.name)} de Camicat" width="360" height="640"></button><h3>${escapeHtml(p.name)}</h3><p>${p.price>0?money(p.price):'Consultar precio'}</p><button class="button secondary" data-style-view="${escapeHtml(p.id)}">Ver pieza ${uiIcon('arrow-up-right')}</button></article>`).join(''):'<p class="style-hint">Las piezas de esta selección no están disponibles en el catálogo actual. Prueba otro estilo o explora la tienda.</p>';
  stylePanel(3);
 }));
 $('#styleBack').onclick=()=>stylePanel(styleStage===3?2:1);

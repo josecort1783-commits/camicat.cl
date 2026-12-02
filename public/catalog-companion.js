@@ -63,7 +63,7 @@
    const facts=productFacts(p);
    const availability=!quantityLimit(p)?'Agotada':Number.isInteger(p.stock)?'Disponible según catálogo':'Stock por confirmar';
    const rows=[['Categoría',p.category],['Material',facts.material],['Medidas',facts.dimensions],['Disponibilidad',availability]];
-   return `<article class="compare-piece">${photo(p,184,144)}<div class="compare-piece-content"><h3>${escapeHtml(p.name)}</h3><p class="compare-price">${money(p.price)} <small>Precio referencial</small></p><dl>${rows.map(([key,value])=>`<div><dt>${key}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl><button type="button" class="companion-primary" data-compare-view="${escapeHtml(p.id)}" aria-label="Ver pieza: ${escapeHtml(p.name)}">Ver pieza</button></div></article>`;
+   return `<article class="compare-piece">${photo(p,184,144)}<div class="compare-piece-content"><h3>${escapeHtml(p.name)}</h3><p class="compare-price">${p.price>0?money(p.price):'Consultar precio'}</p><dl>${rows.map(([key,value])=>`<div><dt>${key}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl><button type="button" class="companion-primary" data-compare-view="${escapeHtml(p.id)}" aria-label="Ver pieza: ${escapeHtml(p.name)}">Ver pieza</button></div></article>`;
   }).join('');
   openDialog('#compareDialog');
   $('#compareTitle').focus();

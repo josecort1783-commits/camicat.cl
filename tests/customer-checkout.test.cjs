@@ -1,0 +1,90 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {createHash}=require('node:crypto');
+const {PGlite}=require('@electric-sql/pglite');
+const key='unit-test-server-key-that-is-only-used-in-this-fixture';
+const hash=s=>createHash('sha256').update(s).digest('hex');
+async function database(){
+ const db=new PGlite();
+ await db.exec(`create role anon;create role authenticated;create role service_role;create schema extensions;create schema camicat_private;create schema auth;
+ create function auth.uid() returns uuid language sql as 'select null::uuid';
+ create function extensions.gen_random_bytes(n int) returns bytea language sql as 'select substring(decode(md5(random()::text)||md5(random()::text),''hex'') for n)';
+ create function extensions.digest(v text,kind text) returns bytea language sql as 'select sha256(convert_to(v,''UTF8''))';
+ create table camicat_admin_members(user_id uuid,panel_label text);
+ create table camicat_catalog(id text primary key,products jsonb,revision int default 1,updated_at timestamptz default now());
+ create table camicat_public_catalog(id text primary key,products jsonb);
+ insert into camicat_catalog(id,products)values('main','[]');insert into camicat_public_catalog values('main','[]');`);
+ for(const file of ['20261116045401_customer_requests_and_audit.sql','20261120232737_camicat_order_notifications.sql','20261202032503_customer_webpay_checkout.sql','20261202044445_real_editable_catalog.sql','20261202050658_checkout_service_access.sql'])await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
+ await db.query('insert into camicat_private.checkout_access values(true,$1)',[hash(key)]);
+ await db.exec(`create function camicat_private.test_publish() returns trigger language plpgsql as $$ begin update public.camicat_public_catalog set products=camicat_private.public_products(new.products) where id=new.id;return new;end $$;create trigger test_publish after update on camicat_catalog for each row execute function camicat_private.test_publish();update camicat_catalog set products=products;
+ alter table camicat_catalog add constraint valid_catalog_fixture check(camicat_private.valid_products(products));`);
+ return db;
+}
+const rpc=async(db,p,secret=key)=>(await db.query('select public.camicat_checkout_order($1,$2) as data',[secret,p])).rows[0].data;
+async function setProduct(db,{price=10000,stock=2}={}){
+ const seed=JSON.parse(readFileSync('public/catalog-real.json','utf8'));seed[0].price=price;seed[0].stock=stock;
+ await db.query("update camicat_catalog set products=$1 where id='main'",[seed]);return seed[0];
+}
+async function receive(db,n,item,quantity=1){
+ const token=n.toString(16).padStart(64,'0'),request_id=`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+ const data=(await db.query('select to_jsonb(public.camicat_receive_request($1)) as data',[{request_id,token_hash:hash(token),rate_key:'fixture-'+n,kind:'catalogo',name:'Prueba de integración',email:`cliente${n}@example.invalid`,delivery:'retiro',commune:'',region:'',note:'',items:[{id:item.id,quantity}]}])).rows[0].data;
+ await db.query('select public.camicat_queue_receipt($1)',[{id:data.id,token}]);
+ return {token,order:data};
+}
+test('a real catalogue has no invented prices; DB validates images, crops and gallery while keeping anonymous access private',async()=>{
+ const db=await database();try{
+  const {rows}=await db.query('select products from camicat_catalog');assert.equal(rows[0].products.length,26);assert.ok(rows[0].products.every(p=>p.price===0&&p.image.startsWith('assets/taller/')));
+  const item=rows[0].products[0];assert.equal((await db.query('select camicat_private.valid_products($1) as valid',[[item]])).rows[0].valid,true);
+  for(const change of [{image:'javascript:alert(1)'},{gallery:['https://untrusted.example/image.webp']},{photoFrame:{x:50,y:50,zoom:99}}])assert.equal((await db.query('select camicat_private.valid_products($1) as valid',[[{...item,...change}]])).rows[0].valid,false);
+  await assert.rejects(rpc(db,{operation:'status',hash:'x'},'incorrect-key'),/insufficient_privilege/);
+  assert.equal((await db.query("select has_function_privilege('service_role','public.camicat_checkout_order(text,jsonb)','EXECUTE') allowed")).rows[0].allowed,true);await db.exec('set role anon');await assert.rejects(db.query('select * from camicat_payment_attempts'),/permission denied/);await assert.rejects(db.query('select * from camicat_private.checkout_access'),/permission denied/);await db.exec('reset role');
+ }finally{await db.close();}
+});
+test('checkout charges only the confirmed DB total, commits once and decrements inventory once despite repeated callbacks',async()=>{
+ const db=await database();try{
+  const product=await setProduct(db);const {token,order}=await receive(db,1,product);
+  assert.equal(order.status,'confirmado');assert.equal(order.total,10000);
+  const {createCustomerPayments}=await import('../server/customer-payment.mjs');let remote=null,creates=0,commits=0;
+  const fetcher=async(url,options)=>{
+   if(url.includes('/rpc/camicat_checkout_order')){const body=JSON.parse(options.body);try{return Response.json(await rpc(db,body.p,body.secret));}catch(e){return Response.json({message:e.message},{status:409});}}
+   if(url.includes('/functions/v1/'))return Response.json({emailStatus:'sent'});
+   if(options.method==='POST'){creates++;const body=JSON.parse(options.body);assert.equal(body.amount,10000);remote={...body,token:'b'.repeat(64),status:'INITIALIZED',response_code:null};return Response.json({url:'https://webpay3g.transbank.cl:443/webpayserver/initTransaction',token:remote.token});}
+   if(options.method==='PUT'){commits++;remote={...remote,status:'AUTHORIZED',response_code:0,authorization_code:'TEST-APPROVAL',payment_type_code:'VD',installments_number:0};}
+   return Response.json(remote);
+  };
+  const handler=createCustomerPayments({fetcher,env:{CAMICAT_CHECKOUT_LEDGER_KEY:key,CAMICAT_WEBPAY_PROD_API_KEY:'fixture-api-key',CAMICAT_WEBPAY_PROD_COMMERCE_CODE:'597000000000'}});
+  const req=data=>new Request('https://www.camicat.cl/api/checkout-pay',{method:'POST',headers:{Origin:'https://www.camicat.cl'},body:JSON.stringify(data)});
+  const first=await handler.start(req({token,accepted:true,amount:50}));assert.equal(first.status,200);const init=await first.json();assert.equal(creates,1);
+  const repeated=await handler.start(req({token,accepted:true}));assert.equal(repeated.status,409);assert.equal((await repeated.json()).code,'restart_available');assert.equal(creates,1);
+  const {paymentCookie}=await import('../server/customer-payment.mjs');
+  const before=await handler.status(new Request('https://www.camicat.cl/api/checkout-status',{headers:{Cookie:paymentCookie(init.reference,key).split(';')[0]}}));
+  const pending=await before.json();assert.equal(pending.paymentUrl,'/pagar.html#'+token);assert.equal(pending.trackingUrl,null);assert.equal(pending.canPay,true);
+  const callback=()=>new Request('https://www.camicat.cl/api/checkout-return?order='+init.reference+'&token_ws='+init.token);
+  const done=await handler.finish(callback());assert.equal(done.status,303);assert.equal(done.headers.get('location'),'https://www.camicat.cl/pagar.html');assert.match(done.headers.get('set-cookie'),/HttpOnly/);
+  await handler.finish(callback());assert.equal(commits,1);
+  const row=(await db.query('select payment_status from camicat_orders where id=$1',[order.id])).rows[0];assert.equal(row.payment_status,'paid');
+  assert.equal((await db.query("select count(*)::int n from camicat_order_notifications where kind in ('customer_paid','owner_paid')")).rows[0].n,2);
+  assert.equal((await db.query("select products->0->>'stock' stock from camicat_catalog")).rows[0].stock,'1');
+  assert.equal((await handler.start(req({token,accepted:true}))).status,409);assert.equal(creates,1);
+  const receipt=await handler.status(new Request('https://www.camicat.cl/api/checkout-status',{headers:{Cookie:done.headers.get('set-cookie').split(';')[0]}}));assert.equal(receipt.status,200);const data=await receipt.json();assert.equal(data.trackingUrl,'/pedidos.html#'+token);assert.equal(data.emailStatus,'sent');assert.ok(!JSON.stringify(data).includes('fixture-api-key'));assert.ok(!JSON.stringify(data).includes(remote.token));
+ }finally{await db.close();}
+});
+test('inventory reservations, creation leases and fulfillment guards prevent duplicates and premature shipping',async()=>{
+ const db=await database();try{
+  const product=await setProduct(db,{stock:1});const one=await receive(db,11,product),two=await receive(db,12,product);
+  const first=await rpc(db,{operation:'start',hash:hash(one.token)});assert.equal(first.created,true);await assert.rejects(db.query("update camicat_orders set commune='Otra comuna' where id=$1",[one.order.id]),/camicat_payment_locked/);
+  assert.equal((await rpc(db,{operation:'start',hash:hash(one.token)})).created,false);
+  await assert.rejects(rpc(db,{operation:'start',hash:hash(two.token)}),/camicat_unavailable/);
+  await assert.rejects(db.query("update camicat_orders set total=50 where id=$1",[one.order.id]),/camicat_payment_locked/);
+  await assert.rejects(db.query("update camicat_orders set status='preparando' where id=$1",[one.order.id]),/camicat_payment_required/);
+  const t='c'.repeat(64);await rpc(db,{operation:'attach',reference:first.attempt.buy_order,token:t});
+  const a=await rpc(db,{operation:'claim',reference:first.attempt.buy_order,token:t}),b=await rpc(db,{operation:'claim',reference:first.attempt.buy_order,token:t});assert.equal(a.claimed,true);assert.equal(b.claimed,false);
+  await rpc(db,{operation:'restart',reference:first.attempt.buy_order,token:t});await assert.rejects(rpc(db,{operation:'start',hash:hash(two.token)}),/camicat_unavailable/);
+ }finally{await db.close();}
+});
+test('receipt cookies reject tampering and expiry, and Webpay checkout remains limited to the exact production path',async()=>{
+ const {paymentCookie,paymentCookieRef,validPaymentCheckout}=await import('../server/customer-payment.mjs');const reference='CP'+'a'.repeat(20),now=1700000000000,c=paymentCookie(reference,key,now).split(';')[0];
+ const req=value=>new Request('https://www.camicat.cl/api/checkout-status',{headers:{Cookie:value}});
+ assert.equal(paymentCookieRef(req(c),key,now+500),reference);assert.equal(paymentCookieRef(req(c+'x'),key,now+500),null);assert.equal(paymentCookieRef(req(c),key,now+86400001),null);
+ assert.equal(validPaymentCheckout('https://webpay3g.transbank.cl:443/webpayserver/initTransaction'),true);assert.equal(validPaymentCheckout('https://webpay3gint.transbank.cl/webpayserver/initTransaction'),false);assert.equal(validPaymentCheckout('https://webpay3g.transbank.cl/webpayserver/initTransaction?token=x'),false);
+});

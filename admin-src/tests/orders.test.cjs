@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs');
 const {JSDOM}=require('jsdom');
 const read=(file)=>readFileSync('../public/'+file,'utf8');
 const token='a'.repeat(64);
-const order={public_number:'CAM-TEST',kind:'catalogo',status:'enviado',items:[{quantity:1,name:'Aro de prueba'}],total:15000,estimate:13000,created_at:'2026-11-16T00:00:00Z',tracking:'TR-01',next_step:'Transportista de prueba'};
+const order={public_number:'CAM-TEST',kind:'catalogo',payment_status:'paid',status:'enviado',items:[{quantity:1,name:'Aro de prueba'}],total:15000,estimate:13000,created_at:'2026-11-16T00:00:00Z',tracking:'TR-01',next_step:'Transportista de prueba'};
 const later=()=>new Promise(r=>setTimeout(r,12));
 test('seguimiento privado renderiza la línea de tiempo sin guardar datos por defecto',async()=>{
  const dom=new JSDOM(read('pedidos.html'),{url:'https://www.camicat.cl/pedidos.html#'+token,runScripts:'outside-only'});
@@ -32,9 +32,9 @@ test('registrar cotización muestra el número aun cuando no se pudo enviar corr
   $('requestCustomOrder').click();
   $('requestReceiptName').value='Cliente de prueba';$('requestReceiptEmail').value='cotizacion@example.invalid';
   $('receiptConsent').checked=true;$('keepReceipt').checked=true;
-  await $('requestReceiptForm').onsubmit({preventDefault(){}});
+  await $('requestReceiptForm').onsubmit({preventDefault(){}});await later();
   assert.equal(seen.action,'create');assert.equal(seen.kind,'personalizada');
-  assert.equal($('receiptNumber').textContent,'CAM-TEST');assert.match($('receiptEmailResult').textContent,/No pudimos confirmar/);
+  assert.equal($('receiptNumber').textContent,'CAM-TEST');assert.match($('receiptEmailResult').textContent,/pendiente/);
   assert.equal(w.CamicatOrders.list().length,1);
   assert.ok(![...Object.values(w.localStorage)].join('').includes('example.invalid'));
  }finally{w.close();}

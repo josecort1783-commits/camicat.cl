@@ -42,7 +42,7 @@ test('avisos diferencian solicitud, entrega y pago; protegen el HTML y los desti
  const owner=buildMessage({kind:'owner_request',snapshot:order},config);
  assert.deepEqual(owner.to,ownerEmails);assert.match(owner.text,/antes de cobrar/);assert.match(owner.text,/2 × Flor dorada/);assert.match(owner.html,/&lt;script&gt;/);assert.ok(!owner.html.includes('<script>'));assert.match(owner.text,/admin\/#pedidos/);
  const receipt=buildMessage({kind:'customer_receipt',snapshot:order,tracking_token:'a'.repeat(64)},config);
- assert.deepEqual(receipt.to,[order.customer_email]);assert.match(receipt.text,/todavía no es un pago/);assert.match(receipt.text,/pedidos.html#a{64}/);
+ assert.deepEqual(receipt.to,[order.customer_email]);assert.match(receipt.text,/todavía no está pagado/);assert.match(receipt.text,/pagar.html#a{64}/);
  const paid=buildMessage({kind:'owner_paid',snapshot:{...order,total:32980}},config);
  assert.match(paid.subject,/Pago confirmado/);assert.match(paid.text,/Prepara las piezas/);assert.match(paid.text,/32.980/);
 });
