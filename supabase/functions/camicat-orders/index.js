@@ -1,4 +1,4 @@
-import {createMailer} from './notifications.mjs';
+import {createMailer,createMailerLoader} from './notifications.mjs';
 const origin = 'https://www.camicat.cl';
 const url = Deno.env.get('SUPABASE_URL');
 const secret = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -19,7 +19,7 @@ async function call(path,{method='GET',body,bearer=secret,prefer}={}) {
 }
 const db=(table,query='',options)=>call('/rest/v1/'+table+query,options);
 const rpc=async (name,p)=>{const data=await db('rpc/'+name,'',{method:'POST',body:{p}});return Array.isArray(data)?data[0]:data;};
-const baseFields='public_number,kind,status,delivery,commune,region,items,estimate,total,next_step,tracking,created_at,updated_at,payment_status,paid_at';
+const baseFields='public_number,kind,status,delivery,commune,region,items,estimate,total,shipping_fee,next_step,tracking,created_at,updated_at,payment_status,paid_at';
 const staffFields='id,'+baseFields+',customer_name,customer_email,customer_phone,shipping_address,promotion_code,note,mail_status';
 const publicView = o => Object.fromEntries(baseFields.split(',').map(k=>[k,o[k]]));
 async function staff(req) {
@@ -42,12 +42,15 @@ async function staff(req) {
  const [policy]=await db('camicat_order_staff_policy','?select=can_read_audit&email=eq.'+encodeURIComponent(user.email?.toLowerCase()||''));
  return member&&policy?{id:user.id,label:member.panel_label,audit:policy.can_read_audit}:null;
 }
-const mailer=createMailer({db,rpc,key:mailKey,from:mailFrom,origin,getOwnerRecipients:async()=>{const rows=await db('camicat_order_staff_policy','?select=email&notify_orders=eq.true');return rows.map(r=>r.email);}});
+const getMailer=createMailerLoader({environmentKey:mailKey,environmentFrom:mailFrom,
+ load:()=>db('rpc/camicat_order_mail_configuration','',{method:'POST',body:{}}),
+ create:config=>createMailer({db,rpc,...config,origin,getOwnerRecipients:async()=>{const rows=await db('camicat_order_staff_policy','?select=email&notify_orders=eq.true');return rows.map(r=>r.email);}})});
 Deno.serve(async req=>{
  if(req.headers.get('origin')!==origin) return response({error:'Origen no permitido.'},403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ if(!['GET','POST'].includes(req.method))return response({error:'Método no permitido.'},405);
+ const mailer=await getMailer();
  if(req.method==='GET')return response({service:'camicat-orders',emailConfigured:mailer.configured});
- if(req.method!=='POST')return response({error:'Método no permitido.'},405);
  try{
   const reader=req.body?.getReader();if(!reader)return response({error:'Faltan los datos.'},400);
   const decoder=new TextDecoder();let size=0,raw='';
@@ -82,7 +85,7 @@ Deno.serve(async req=>{
     (!isCustom&&(!Array.isArray(p.items)||!p.items.length||p.items.length>15||p.items.some(x=>!x||!(/^[a-z][a-z0-9-]{0,99}$/).test(x.id??'')||!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>20)||new Set(p.items.map(x=>x.id)).size!==p.items.length)))
      return response({error:'Revisa los datos de contacto y de la solicitud.'},400);
    const addr=(req.headers.get('x-real-ip')??req.headers.get('x-forwarded-for')??'unknown').split(',')[0].slice(0,80);
-   const payload={request_id:p.requestId,token_hash:await hash(p.token),rate_key:await hash(secret+'|'+addr),kind:p.kind,name,email,delivery:p.delivery,commune:p.delivery==='envio'?commune:'',region:p.delivery==='envio'?region:'',note,items:isCustom?[]:p.items,phone,address:p.delivery==='envio'?address:{},promotion_code:p.promotion_code==='BIENVENIDA5'?'BIENVENIDA5':null};
+   const payload={request_id:p.requestId,receipt_token:p.token,token_hash:await hash(p.token),rate_key:await hash(secret+'|'+addr),kind:p.kind,name,email,delivery:p.delivery,commune:p.delivery==='envio'?commune:'',region:p.delivery==='envio'?region:'',note,items:isCustom?[]:p.items,phone,address:p.delivery==='envio'?address:{},promotion_code:p.promotion_code==='BIENVENIDA5'?'BIENVENIDA5':null};
    const o=await rpc('camicat_receive_request',payload);
    let emailStatus=o.mail_status;
    try{emailStatus=await mailer.receive(o,p.token);}catch{emailStatus='failed';}
@@ -92,6 +95,7 @@ Deno.serve(async req=>{
    if(!cap.test(p.token??''))return response({error:'El enlace de seguimiento no es válido.'},400);
    const [o]=await db('camicat_orders','?select=id,'+baseFields+'&token_hash=eq.'+await hash(p.token)+'&limit=1');
    if(!o)return response({error:'No encontramos esta solicitud. Revisa el enlace completo.'},404);
+   if(o.payment_status!=='paid')return response({code:'payment_required',error:'El seguimiento se activa solo después de que se apruebe el pago.'},409);
    const events=await db('camicat_order_events','?select=status,detail,created_at&order_id=eq.'+o.id+'&order=created_at.asc&limit=50');
    return response({order:publicView(o),events});
   }

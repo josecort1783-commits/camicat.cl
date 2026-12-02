@@ -52,7 +52,7 @@ export function createCustomerPayments({fetcher=fetch,env=process.env,now=()=>Da
  }
  function view(bundle){
   const o=bundle.order,a=bundle.attempt,paid=o.payment_status==='paid';
-  return {order:{public_number:o.public_number,kind:o.kind,status:o.status,delivery:o.delivery,commune:o.commune,region:o.region,items:o.items,estimate:o.estimate,total:o.total,next_step:o.next_step,payment_status:o.payment_status,paid_at:o.paid_at},
+  return {order:{public_number:o.public_number,kind:o.kind,status:o.status,delivery:o.delivery,commune:o.commune,region:o.region,items:o.items,estimate:o.estimate,total:o.total,shipping_fee:o.shipping_fee,next_step:o.next_step,payment_status:o.payment_status,paid_at:o.paid_at},
    payment:a?{state:a.state,reference:a.buy_order,amount:a.amount,approval:paid?a.approval_code:null,paid_at:a.paid_at}:null,
    canPay:!paid&&o.status==='confirmado'&&Number.isInteger(o.total)&&o.total>0&&['retiro','envio'].includes(o.delivery)&&o.next_step?.length>=5,
    paymentUrl:cap.test(bundle.trackingToken||'')?'/pagar.html#'+bundle.trackingToken:null,

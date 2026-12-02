@@ -38,3 +38,17 @@ test('personalizar permite orientación, conserva la idea al volver y prepara Wh
   $('customEditQuote').click();assert.equal($('customJewelForm').hidden,false);assert.equal($('customIdea').value,'Una flor pequeña verde');assert.equal($('customWhatsApp').hasAttribute('href'),false);
  }finally{t.dom.window.close()}
 });
+
+test('el checkout suma solo el despacho local al total y conserva la cotización fuera de la zona',()=>{
+ const t=setup({stock:5}),{$,d,w}=t;try{
+  d.querySelector('[data-add="flor-verde"]').click();$('checkout').click();$('customer').value='Cliente de prueba';
+  $('customerEmail').value='cliente@example.invalid';$('checkoutEmailConsent').checked=true;
+  const shipping=d.querySelector('input[name="deliveryMode"][value="envio"]');shipping.checked=true;shipping.dispatchEvent(new w.Event('change'));
+  $('customerAddress').value='Av. de prueba 100';$('customerCommune').value='  MACHALI\u0301  ';$('customerRegion').value='Libertador General Bernardo O’Higgins';
+  $('customerRegion').dispatchEvent(new w.Event('change'));
+  assert.match($('orderShipping').textContent,/4.000/);assert.match($('orderTotal').textContent,/18.990/);
+  $('orderForm').dispatchEvent(new w.Event('submit',{cancelable:true}));assert.equal($('checkoutReview').hidden,false);assert.match($('reviewTotals').textContent,/18.990/);assert.equal($('requestCatalogOrder').textContent,'Continuar al pago');
+  $('editCheckout').click();$('customerCommune').value='Rancagua';$('customerRegion').value='Metropolitana de Santiago';$('customerRegion').dispatchEvent(new w.Event('change'));
+  $('orderForm').dispatchEvent(new w.Event('submit',{cancelable:true}));assert.match($('reviewTotals').textContent,/Por confirmar/);assert.equal($('requestCatalogOrder').textContent,'Registrar pedido');
+ }finally{t.dom.window.close();}
+});

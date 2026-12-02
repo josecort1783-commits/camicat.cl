@@ -3,7 +3,7 @@
  const A=window.CamicatOrders,{node}=A,$=x=>document.getElementById(x);
  let revision=0;
  function historyList(){
-  const items=A.list();$('trackHistory').replaceChildren(...items.map(o=>{const li=node('li'),a=node('a',o.number);a.href=A.link(o.token);li.append(a,node('small',' · '+A.date(o.date)));return li;}));
+  const items=A.list();$('trackHistory').replaceChildren(...items.map(o=>{const li=node('li'),a=node('a',o.number);a.href=A.link(o.token,o.paid===true);li.append(a,node('small',' · '+A.date(o.date)));return li;}));
   if(!items.length)$('trackHistory').append(node('li','Aún no hay solicitudes guardadas.'));
   $('clearHistory').hidden=!items.length;
  }
@@ -18,7 +18,7 @@
    confirmado:'Tu pago ya está confirmado. Juany y Gabriel comenzarán a preparar tus piezas.',
    preparando:'Estamos preparando tus piezas en el taller. Aquí aparecerá la siguiente actualización.',
    listo:'Tu pedido está listo para retirar. Revisa el punto y horario coordinados con CamiCat.',
-   enviado:'Tu pedido fue despachado. Revisa los datos de transporte y seguimiento que aparecen aquí.',
+   enviado:'Tu pedido ya va en camino. Revisa el último aviso de entrega.',
    entregado:'Gracias por elegir el trabajo de Juany y Gabriel. Conserva este enlace si necesitas consultar tu pedido.',
    cancelado:'Tu pedido está cancelado. Puedes consultar los detalles con CamiCat usando tu número de solicitud.'
   };
@@ -39,7 +39,7 @@
   $('trackResult').hidden=true;
   if(!A.cap.test(t)){$('trackStatus').textContent=t?'Ese enlace no corresponde al seguimiento de Camicat.':'';return;}
   $('trackStatus').textContent='Consultando al taller…';
-  try{const data=await A.request('track',{token:t});if(key!==revision)return;if(data.order.payment_status!=='paid'){location.replace('/pagar.html#'+t);return;}show(data);$('trackStatus').textContent='';}catch(e){if(key===revision)$('trackStatus').textContent=e.message;}
+  try{const data=await A.request('track',{token:t});if(key!==revision)return;if(data.order.payment_status!=='paid'){location.replace('/pagar.html#'+t);return;}show(data);$('trackStatus').textContent='';}catch(e){if(key!==revision)return;if(e.code==='payment_required'){location.replace('/pagar.html#'+t);return;}$('trackStatus').textContent=e.message;}
  }
  $('trackForm').onsubmit=e=>{
   e.preventDefault();let t='';

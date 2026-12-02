@@ -21,6 +21,7 @@
   $('paymentOrderNumber').textContent=o.public_number;
   $('paymentItems').replaceChildren(...o.items.map(x=>{const li=A.node('li');li.append(A.node('span',x.quantity+' × '+x.name));return li;}));
   $('paymentDelivery').textContent=o.delivery==='retiro'?'Retiro coordinado en Requínoa':o.delivery==='envio'?'Despacho a '+[o.commune,o.region].filter(Boolean).join(', '):'Por coordinar con el taller';
+  const receiptShipping=$('paymentShipping');receiptShipping.parentElement.hidden=!Number.isInteger(o.shipping_fee);receiptShipping.textContent=Number.isInteger(o.shipping_fee)?A.money(o.shipping_fee):'';
   $('paymentConditions').textContent=o.next_step||'El taller está revisando disponibilidad, entrega y total.';
   $('paymentTotalLabel').textContent=o.total!==null?'Total confirmado':'Subtotal referencial';
   $('paymentTotal').textContent=o.total!==null?A.money(o.total):o.estimate!==null?A.money(o.estimate):'Por confirmar';
@@ -29,14 +30,15 @@
   document.querySelectorAll('.purchase-steps li').forEach(item=>item.removeAttribute('aria-current'));document.querySelectorAll('.purchase-steps li')[paid?2:1].setAttribute('aria-current','step');
   if(paid){
    settleCart(o,p);
-   $('paymentTitle').textContent='Gracias. Tu pago está confirmado.';
+   if(A.cap.test(token)&&A.list().some(item=>item.token===token))A.remember(token,o);
+   $('paymentTitle').textContent='Gracias por tu compra. Tu pago está confirmado.';
    $('paymentLead').textContent='Tu pedido ya está pagado. Juany y Gabriel podrán comenzar a prepararlo.';
    $('paymentStateLabel').textContent='Pago aprobado';$('paymentActionTitle').textContent='Ahora comienza el trabajo del taller.';
    $('paymentActionText').textContent='Podrás consultar la preparación y la entrega desde tu enlace privado de seguimiento.';
    $('paymentTrack').href=data.trackingUrl||'/pedidos.html';
    if(data.trackingUrl&&A.cap.test(data.trackingUrl.split('#')[1]||''))token=data.trackingUrl.split('#')[1];
    $('paymentProof').hidden=false;$('paymentProof').replaceChildren();
-   for(const [label,value]of [['Orden de pago',p?.reference],['Autorización',p?.approval],['Fecha',o.paid_at?A.date(o.paid_at):'']])if(value){const div=A.node('div');div.append(A.node('dt',label),A.node('dd',value));$('paymentProof').append(div);}
+   for(const [label,value]of [['Código de seguimiento',data.trackingUrl?o.public_number:''],['Orden de pago',p?.reference],['Autorización',p?.approval],['Fecha',o.paid_at?A.date(o.paid_at):'']])if(value){const div=A.node('div');div.append(A.node('dt',label),A.node('dd',value));$('paymentProof').append(div);}
    $('paymentEmail').textContent=data.emailStatus==='sent'?'El servicio de correo aceptó la confirmación para enviarla a tu correo. Revisa también Spam.':'La confirmación por correo está pendiente de envío. Conserva tu enlace; el pago ya está registrado.';
    $('paymentForm').hidden=true;restart=null;$('paymentRestart').hidden=true;
   }else if(o.status==='cancelado'){

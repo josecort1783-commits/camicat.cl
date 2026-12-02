@@ -7,7 +7,7 @@ const order={id:'11111111-1111-4111-8111-111111111111',public_number:'CAM-TEST',
 test('API exige correo confirmado, membresía y política privada; auditoría conserva su permiso',async()=>{
  const {runInNewContext}=require('node:vm');let handler,member=true,allowed=true,confirmed=true,factors=[];
  const code=readFileSync('../supabase/functions/camicat-orders/index.js','utf8').replace(/^import[^\n]+\n/,'');
- runInNewContext(code,{Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.example.invalid':'test'},serve:f=>{handler=f;}},atob,createMailer:()=>({configured:false,summary:async()=>[]}),Response,TextDecoder,TextEncoder,AbortSignal,
+ runInNewContext(code,{Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.example.invalid':'test'},serve:f=>{handler=f;}},atob,createMailerLoader:({create})=>async()=>create({}),createMailer:()=>({configured:false,summary:async()=>[]}),Response,TextDecoder,TextEncoder,AbortSignal,
   fetch:async path=>new Response(JSON.stringify(path.includes('/auth/v1/user')?{factors,id:order.id,email:'staff@example.invalid',email_confirmed_at:confirmed?'2026-01-01':null}:path.includes('camicat_admin_members')?(member?[{panel_label:'Equipo de prueba'}]:[]):path.includes('camicat_order_staff_policy')?(allowed?[{can_read_audit:true}]:[]):[]),{status:200})});
  const request=(action,token='a'.repeat(50))=>new Request('https://test.example.invalid',{method:'POST',headers:{Origin:'https://www.camicat.cl',Authorization:'Bearer '+token},body:JSON.stringify({action})});
  assert.equal((await handler(request('staff-list'))).status,200);
@@ -45,6 +45,33 @@ test('avisos diferencian solicitud, entrega y pago; protegen el HTML y los desti
  assert.deepEqual(receipt.to,[order.customer_email]);assert.match(receipt.text,/todavía no está pagado/);assert.match(receipt.text,/pagar.html#a{64}/);
  const paid=buildMessage({kind:'owner_paid',snapshot:{...order,total:32980}},config);
  assert.match(paid.subject,/Pago confirmado/);assert.match(paid.text,/Prepara las piezas/);assert.match(paid.text,/32.980/);
+});
+test('despacho confirmado se desglosa y el enlace privado de seguimiento aparece después del pago',async()=>{
+ const {buildMessage}=await source(),token='a'.repeat(64),config={origin:'https://www.camicat.cl',from:'Camicat <pedidos@example.invalid>',ownerRecipients:['owner@example.invalid','second@example.invalid']};
+ const fixed={...order,status:'confirmado',total:33980,shipping_fee:4000,tracking:'Carrier-001'};
+ const before=buildMessage({kind:'customer_receipt',snapshot:fixed,tracking_token:token},config);
+ assert.match(before.text,/Subtotal de productos:.*29\.980/);
+ assert.match(before.text,/Despacho:.*4\.000/);
+ assert.match(before.text,/Total acordado:.*33\.980/);
+ assert.match(before.text,/pagar\.html#a{64}/);
+ assert.doesNotMatch(before.text,/Código de seguimiento|Carrier-001|pedidos\.html|Total pagado/);
+ const after=buildMessage({kind:'customer_paid',snapshot:{...fixed,payment_status:'paid'},tracking_token:token},config);
+ assert.deepEqual(after.to,[order.customer_email]);
+ assert.match(after.text,/Gracias por tu compra/);
+ assert.match(after.text,/Total pagado:.*33\.980/);
+ assert.match(after.text,/Código de seguimiento del pedido: CAM-TEST/);
+ assert.match(after.text,/pedidos\.html#a{64}/);
+ assert.match(after.html,/Código de seguimiento del pedido: CAM-TEST/);
+ assert.doesNotMatch(after.text,/pagar\.html/);
+ const owner=buildMessage({kind:'owner_paid',snapshot:fixed,tracking_token:token},config);
+ assert.deepEqual(owner.to,config.ownerRecipients);
+ assert.match(owner.text,/admin\/#pedidos/);
+ assert.doesNotMatch(owner.text,/#a{64}|Código de seguimiento del pedido/);
+ const quote=buildMessage({kind:'customer_receipt',snapshot:{...order,shipping_fee:null},tracking_token:token},config);
+ assert.doesNotMatch(quote.text,/Despacho:|Total acordado/);
+ const legacy=buildMessage({kind:'customer_paid',snapshot:fixed,tracking_token:'invalid/token'},config);
+ assert.match(legacy.text,/contacta a Camicat/);
+ assert.doesNotMatch(legacy.text,/pedidos\.html/);
 });
 test('proveedor caído conserva cola; reintento mantiene exactamente mensaje y clave; enviados no se repiten',async()=>{
  const {createMailer}=await source();let note={id:'mail-1',order_id:order.id,kind:'customer_receipt',snapshot:order,tracking_token:'a'.repeat(64),state:'pending'},sent=[];

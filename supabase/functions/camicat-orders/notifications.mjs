@@ -1,20 +1,46 @@
 const labels={recibido:'Solicitud recibida',cotizado:'Cotización preparada',confirmado:'Pedido confirmado',preparando:'En preparación',listo:'Listo para retirar',enviado:'Despachado',entregado:'Entregado',cancelado:'Cancelado'};
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const privateToken=/^(?:[a-f0-9]{64}|[0-9A-HJKMNP-TV-Z]{16})$/;
 const money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP'}).format(n);
+// Vault is server-only. Cache successful configuration and retry transient failures.
+export function createMailerLoader({environmentKey,environmentFrom,load,create,now=Date.now}) {
+ let cached,pending,retryAfter=0;
+ return async()=>{
+  if(cached&&(cached.configured||now()<retryAfter))return cached;
+  if(pending)return pending;
+  pending=(async()=>{
+   let stored;
+   try{stored=await load();}catch{ /* Environment configuration remains supported. */ }
+   const configured=typeof stored?.key==='string'&&stored.key.length>0&&typeof stored?.from==='string'&&stored.from.length>0;
+   cached=create(configured?{key:stored.key,from:stored.from}:{key:environmentKey,from:environmentFrom});
+   retryAfter=now()+30000;
+   return cached;
+  })().finally(()=>{pending=null;});
+  return pending;
+ };
+}
 export function buildMessage(n,{from,origin,ownerRecipients=[]}) {
  const o=n.snapshot,owner=n.kind.startsWith('owner_'),paidNotice=n.kind.endsWith('_paid'),paid=paidNotice||o.payment_status==='paid',ready=o.status==='confirmado'&&!paid;
  const title=paidNotice?'Pago confirmado':n.kind==='owner_request'?'Nuevo pedido':ready?'Tu pedido está listo para pagar':n.kind==='customer_receipt'?'Recibimos tu pedido':labels[o.status]||'Tu pedido se actualizó';
  const delivery=o.delivery==='retiro'?'Retiro en Requínoa · coordinar punto y horario':o.delivery==='envio'?'Envío a '+[o.commune,o.region].filter(Boolean).join(', '):'Entrega por coordinar';
- const action=paidNotice?(owner?'Prepara las piezas y coordina la entrega con el cliente. Actualiza el pedido a “En preparación” en tu panel.':'Tu pago está confirmado. Camicat preparará tus piezas y coordinará la entrega.'):
-  owner?(ready?'El total y el retiro están confirmados. Espera la aprobación de Webpay antes de preparar la entrega.':'Revisa disponibilidad y precio. Acuerda el costo, el lugar y el plazo de entrega con el cliente antes de cobrar.'):ready?'Revisa el total y las condiciones de entrega. El siguiente paso es pagar con Webpay.':n.kind==='customer_receipt'?'Camicat confirmará el total final, incluida la entrega. Después podrás pagar con Webpay. Tu pedido todavía no está pagado.':o.next_step||'Revisa el seguimiento para conocer el siguiente paso.';
- const link=owner?origin+'/admin/#pedidos':origin+(paid?'/pedidos.html':'/pagar.html')+(n.tracking_token?'#'+n.tracking_token:'');
+ const action=paidNotice?(owner?'Prepara las piezas y coordina la entrega con el cliente. Actualiza el pedido a “En preparación” en tu panel.':'¡Gracias por tu compra! Webpay confirmó tu pago. Prepararemos tus piezas y te avisaremos cuando estén listas para retiro o en camino.') :
+  owner?(ready?'La entrega y el total están confirmados. Espera la aprobación de Webpay antes de preparar el pedido.':'Revisa la disponibilidad y las condiciones de entrega antes de cobrar.'):ready?'Revisa el total y las condiciones de entrega. El siguiente paso es pagar con Webpay.':n.kind==='customer_receipt'?'Camicat confirmará el total final, incluida la entrega. Después podrás pagar con Webpay. Tu pedido todavía no está pagado.':o.next_step||'Revisa el seguimiento para conocer el siguiente paso.';
+ const hasToken=typeof n.tracking_token==='string'&&privateToken.test(n.tracking_token);
+ const link=owner?origin+'/admin/#pedidos':hasToken?origin+(paid?'/pedidos.html':'/pagar.html')+'#'+n.tracking_token:null;
+ const shipping=o.delivery==='envio'&&Number.isInteger(o.shipping_fee)&&o.shipping_fee>0?o.shipping_fee:null;
+ const total=Number.isInteger(o.total)?o.total:null;
+ const subtotal=shipping!==null&&total!==null&&total>=shipping?total-shipping:Number.isInteger(o.estimate)?o.estimate:null;
  const lines=[title+' · '+o.public_number,'Cliente: '+o.customer_name,...(owner?['Contacto: '+o.customer_email,...(o.customer_phone?['Teléfono: '+o.customer_phone]:[])]:[]),...o.items.map(x=>x.quantity+' × '+x.name+(Number.isInteger(x.price)?' · '+money(x.price)+' por pieza':'')),delivery,...(o.delivery==='envio'&&o.shipping_address?.street?['Dirección: '+[o.shipping_address.street,o.shipping_address.apartment].filter(Boolean).join(', ')]:[]),
-  ...(o.total!=null?['Total acordado: '+money(o.total)]:o.estimate!=null?['Subtotal referencial: '+money(o.estimate)]:[]),
-  ...(o.promotion_code?['Promoción solicitada: '+o.promotion_code]:[]),...(o.note?['Detalle del pedido: '+o.note]:[]),...(o.tracking?['Seguimiento del transporte: '+o.tracking]:[]),action];
+  ...(subtotal!==null&&(shipping!==null||total===null)?[(total===null?'Subtotal referencial: ':'Subtotal de productos: ')+money(subtotal)]:[]),
+  ...(shipping!==null?['Despacho: '+money(shipping)]:[]),...(total!==null?[(paid?'Total pagado: ':'Total acordado: ')+money(total)]:[]),
+  ...(o.promotion_code?['Promoción solicitada: '+o.promotion_code]:[]),...(o.note?['Detalle del pedido: '+o.note]:[]),
+  ...(!owner&&paid?['Código de seguimiento del pedido: '+o.public_number]:[]),
+  ...(paid&&o.tracking?['Seguimiento del transporte: '+o.tracking]:[]),action];
  const cta=owner?'Abrir pedidos del panel':paid?'Ver seguimiento de mi pedido':ready?'Revisar total y pagar con Webpay':'Ver mi pedido';
- const text=lines.join('\n\n')+'\n\n'+cta+': '+link+(owner?'':'\nConserva este correo: contiene el enlace privado de tu pedido.');
+ const privacy=owner?'':link?'Conserva este correo: contiene el enlace privado de tu pedido.':'Si necesitas ayuda, contacta a Camicat e indica el número de pedido '+o.public_number+'.';
+ const text=[...lines,...(link?[cta+': '+link]:[]),...(privacy?[privacy]:[])].join('\n\n');
  return {from,to:owner?ownerRecipients:[o.customer_email],subject:title+' '+o.public_number+' · Camicat',text,
-  html:'<div style="background:#e5eadf;padding:24px 12px;color:#263c30;font:16px/1.6 Arial,sans-serif"><div style="max-width:560px;margin:auto;background:#f8f6ee;border:1px solid #c8d2c1;border-radius:18px;padding:26px"><p style="font-size:12px;letter-spacing:2px;color:#365742">CAMICAT · HECHO A MANO</p><h1 style="font:600 30px/1.2 Arial,sans-serif">'+escape(title)+'</h1>'+lines.slice(1).map(t=>'<p>'+escape(t)+'</p>').join('')+'<p><a href="'+escape(link)+'" style="display:inline-block;background:#365742;color:#fffdf6;padding:12px 20px;border-radius:10px;text-decoration:none">'+cta+'</a></p>'+(owner?'':'<p>Gracias por elegir el trabajo hecho a mano de Juany y Gabriel, desde Requínoa.</p><p style="font-size:13px">Conserva este correo: contiene el enlace privado de tu pedido.</p>')+'</div></div>'};
+  html:'<div style="background:#e5eadf;padding:24px 12px;color:#263c30;font:16px/1.6 Arial,sans-serif"><div style="max-width:560px;margin:auto;background:#f8f6ee;border:1px solid #c8d2c1;border-radius:18px;padding:26px"><p style="font-size:12px;letter-spacing:2px;color:#365742">CAMICAT · HECHO A MANO</p><h1 style="font:600 30px/1.2 Arial,sans-serif">'+escape(lines[0])+'</h1>'+lines.slice(1).map(t=>'<p>'+escape(t)+'</p>').join('')+(link?'<p><a href="'+escape(link)+'" style="display:inline-block;background:#365742;color:#fffdf6;padding:12px 20px;border-radius:10px;text-decoration:none">'+escape(cta)+'</a></p>':'')+(privacy?'<p style="font-size:13px">'+escape(privacy)+'</p>':'')+'</div></div>'};
 }
 
 export function createMailer({db,rpc,key,from,origin,ownerRecipients=[],getOwnerRecipients,fetchMail=fetch}) {

@@ -14,7 +14,7 @@ async function database(){
  create table camicat_catalog(id text primary key,products jsonb,revision int default 1,updated_at timestamptz default now());
  create table camicat_public_catalog(id text primary key,products jsonb);
  insert into camicat_catalog(id,products)values('main','[]');insert into camicat_public_catalog values('main','[]');`);
- for(const file of ['20261116045401_customer_requests_and_audit.sql','20261120232737_camicat_order_notifications.sql','20261202032503_customer_webpay_checkout.sql','20261202044445_real_editable_catalog.sql','20261202050658_checkout_service_access.sql'])await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
+ for(const file of ['20261116045401_customer_requests_and_audit.sql','20261120232737_camicat_order_notifications.sql','20261202032503_customer_webpay_checkout.sql','20261202044445_real_editable_catalog.sql','20261202050658_checkout_service_access.sql','20261202171037_camicat_local_delivery.sql','20261202171056_camicat_local_delivery_normalize_region.sql'])await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
  await db.query('insert into camicat_private.checkout_access values(true,$1)',[hash(key)]);
  await db.exec(`create function camicat_private.test_publish() returns trigger language plpgsql as $$ begin update public.camicat_public_catalog set products=camicat_private.public_products(new.products) where id=new.id;return new;end $$;create trigger test_publish after update on camicat_catalog for each row execute function camicat_private.test_publish();update camicat_catalog set products=products;
  alter table camicat_catalog add constraint valid_catalog_fixture check(camicat_private.valid_products(products));`);
@@ -25,10 +25,9 @@ async function setProduct(db,{price=10000,stock=2}={}){
  const seed=JSON.parse(readFileSync('public/catalog-real.json','utf8'));seed[0].price=price;seed[0].stock=stock;
  await db.query("update camicat_catalog set products=$1 where id='main'",[seed]);return seed[0];
 }
-async function receive(db,n,item,quantity=1){
+async function receive(db,n,item,quantity=1,delivery={}){
  const token=n.toString(16).padStart(64,'0'),request_id=`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
- const data=(await db.query('select to_jsonb(public.camicat_receive_request($1)) as data',[{request_id,token_hash:hash(token),rate_key:'fixture-'+n,kind:'catalogo',name:'Prueba de integración',email:`cliente${n}@example.invalid`,delivery:'retiro',commune:'',region:'',note:'',items:[{id:item.id,quantity}]}])).rows[0].data;
- await db.query('select public.camicat_queue_receipt($1)',[{id:data.id,token}]);
+ const data=(await db.query('select to_jsonb(public.camicat_receive_request($1)) as data',[{request_id,token_hash:hash(token),receipt_token:token,rate_key:'fixture-'+n,kind:'catalogo',name:'Prueba de integración',email:`cliente${n}@example.invalid`,delivery:'retiro',commune:'',region:'',note:'',items:[{id:item.id,quantity}],...delivery}])).rows[0].data;
  return {token,order:data};
 }
 test('a real catalogue has no invented prices; DB validates images, crops and gallery while keeping anonymous access private',async()=>{
@@ -87,4 +86,33 @@ test('receipt cookies reject tampering and expiry, and Webpay checkout remains l
  const req=value=>new Request('https://www.camicat.cl/api/checkout-status',{headers:{Cookie:value}});
  assert.equal(paymentCookieRef(req(c),key,now+500),reference);assert.equal(paymentCookieRef(req(c+'x'),key,now+500),null);assert.equal(paymentCookieRef(req(c),key,now+86400001),null);
  assert.equal(validPaymentCheckout('https://webpay3g.transbank.cl:443/webpayserver/initTransaction'),true);assert.equal(validPaymentCheckout('https://webpay3gint.transbank.cl/webpayserver/initTransaction'),false);assert.equal(validPaymentCheckout('https://webpay3g.transbank.cl/webpayserver/initTransaction?token=x'),false);
+});
+
+test('local delivery is $4,000 once per cart after the product discount; unknown destinations remain quotes',async()=>{
+ const db=await database();try{
+  const product=await setProduct(db,{stock:5});
+  const local={delivery:'envio',commune:'  MACHALI\u0301  ',region:'Libertador General Bernardo O’Higgins',address:{street:'Av. de prueba 100'},promotion_code:'BIENVENIDA5',shipping_fee:50,total:50};
+  const machali=await receive(db,21,product,2,local);
+  assert.equal(machali.order.shipping_fee,4000);assert.equal(machali.order.estimate,19000);assert.equal(machali.order.total,23000);assert.equal(machali.order.status,'confirmado');
+  const rancagua=await receive(db,22,product,1,{...local,commune:'RANCAGUA'});
+  assert.equal(rancagua.order.total,13500);assert.equal(rancagua.order.status,'confirmado');
+  const outside=await receive(db,23,product,1,{...local,commune:'Rancagua',region:'Metropolitana de Santiago'});
+  const other=await receive(db,24,product,1,{...local,commune:'San Vicente'});
+  for(const {order} of [outside,other]){assert.equal(order.shipping_fee,null);assert.equal(order.total,null);assert.equal(order.status,'recibido');}
+  const pickup=await receive(db,25,product);assert.equal(pickup.order.shipping_fee,0);assert.equal(pickup.order.total,10000);
+  const short=await receive(db,26,product,1,{...local,address:{street:'X'}});assert.equal(short.order.status,'recibido');assert.equal(short.order.total,null);
+  const notEnough=await receive(db,27,product,6,local);assert.equal(notEnough.order.status,'recibido');
+  const payment=await rpc(db,{operation:'start',hash:hash(machali.token)});assert.equal(payment.attempt.amount,23000);
+  await assert.rejects(rpc(db,{operation:'start',hash:hash(outside.token)}),/camicat_need_confirmation/);
+ }finally{await db.close();}
+});
+
+test('tracking Edge API returns no shipment timeline until payment is approved',async()=>{
+ const {runInNewContext}=require('node:vm');let handler,payment_status='unpaid',eventReads=0;
+ const code=readFileSync('supabase/functions/camicat-orders/index.js','utf8').replace(/^import[^\n]+\n/,'');
+ runInNewContext(code,{Deno:{env:{get:()=> 'https://fixture.example.invalid'},serve:fn=>{handler=fn;}},createMailerLoader:({create})=>async()=>create({}),createMailer:()=>({}),Response,TextEncoder,TextDecoder,AbortSignal,URL,crypto,
+  fetch:async path=>{if(path.includes('camicat_order_events')){eventReads++;return Response.json([{status:'pago_confirmado'}]);}return Response.json([{id:'fixture',public_number:'CAM-PRUEBA',payment_status}]);}});
+ const req=()=>new Request('https://fixture.example.invalid',{method:'POST',headers:{Origin:'https://www.camicat.cl'},body:JSON.stringify({action:'track',token:'b'.repeat(64)})});
+ const denied=await handler(req());assert.equal(denied.status,409);assert.equal((await denied.json()).code,'payment_required');assert.equal(eventReads,0);
+ payment_status='paid';const allowed=await handler(req());assert.equal(allowed.status,200);assert.equal((await allowed.json()).events[0].status,'pago_confirmado');assert.equal(eventReads,1);
 });

@@ -1122,6 +1122,27 @@ main > #coleccion + .fair-banner { margin-top: var(--finish-gap); }
 #coleccion .catalog-sort, #coleccion .catalog-sort #sort { margin: 0; }
 #coleccion .search input::placeholder { font-size: .875rem; color: var(--collection-muted); opacity: 1; }
 
+/* One design, distinct photographed colors and underlying sellable variants. */
+.catalog-variants { display: grid; justify-items: start; gap: 3px; margin-top: 7px; min-width: 0; }
+.catalog-variant-caption { color: var(--collection-muted, inherit); font-size: .8rem; line-height: 1.3; }
+.catalog-variant-caption strong { color: var(--collection-ink, inherit); font-weight: 650; }
+.catalog-variant-swatches { display: flex; flex-wrap: wrap; gap: 1px 3px; margin-left: -3px; }
+.catalog-variant-swatches .catalog-variant-button {
+  display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0;
+  border: 1px solid transparent; border-radius: 50%; background: transparent; color: inherit;
+  cursor: pointer; touch-action: manipulation;
+}
+.catalog-variant-button .catalog-variant-dot {
+  display: block; width: 22px; height: 22px; background: var(--variant-color);
+  border: 1px solid #58694e88; border-radius: 50%; box-shadow: inset 0 1px 3px #fff7;
+}
+.catalog-variant-dot.is-pattern { background: repeating-linear-gradient(135deg,#8d987d 0 4px,#eeeada 4px 8px); }
+.catalog-variant-swatches .catalog-variant-button[aria-pressed="true"] { border-color: currentColor; }
+.catalog-variant-swatches .catalog-variant-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.catalog-variant-photo-change { animation: catalog-variant-reveal .26s ease-out both; }
+@keyframes catalog-variant-reveal { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .catalog-variant-photo-change { animation: none; } }
+
 
 /* Source: atelier-folio.css */
 /* Camicat's opening spread: a real piece, a wire sketch, and a paper label. */

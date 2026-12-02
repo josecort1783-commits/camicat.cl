@@ -266,3 +266,14 @@ test('los datos de la pieza se guardan, se revisan y se pueden dejar pendientes 
   const m=await import('../src/model.js');assert.equal(m.validProduct({...draft[0],care:'x'.repeat(301)}),false);assert.equal(m.validProduct({...draft[0],material:4}),false);
  }finally{b.dom.window.close()}
 });
+
+test('catalog editor requires paired model/color and stages them without changing SKU',async()=>{
+ const b=await setup(),{$,w}=b,save=()=>$('#productForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ $('[data-edit="flor-verde"].edit-button').click();
+ $('#productGroupName').value='Anillos enrejados';save();
+ assert.equal($('#editor').open,true);assert.match($('#formError').textContent,/modelo y el color/);
+ $('#productColorName').value='Verde';save();assert.equal($('#editor').open,false);
+ const variant=JSON.parse(w.localStorage.getItem('camicat-admin-v1-draft')).find(p=>p.id==='flor-verde');
+ assert.equal(variant.groupName,'Anillos enrejados');assert.equal(variant.colorName,'Verde');
+ $('#publish').click();assert.match($('#reviewList').textContent,/Modelo compartido: Anillos enrejados/);b.dom.window.close();
+});

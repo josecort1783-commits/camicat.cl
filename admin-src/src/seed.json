@@ -21,7 +21,7 @@
   },
   {
     "id": "taller-anillo-rosado",
-    "name": "Anillo de alambre rosado",
+    "name": "Anillo enrejado · Rosado",
     "price": 0,
     "category": "Otros",
     "productType": "Anillos",
@@ -38,11 +38,13 @@
     "stock": null,
     "featured": true,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Anillos enrejados",
+    "colorName": "Rosado"
   },
   {
     "id": "taller-anillo-azul",
-    "name": "Anillo de alambre azul",
+    "name": "Anillo enrejado · Azul",
     "price": 0,
     "category": "Otros",
     "productType": "Anillos",
@@ -59,11 +61,13 @@
     "stock": null,
     "featured": true,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Anillos enrejados",
+    "colorName": "Azul"
   },
   {
     "id": "taller-anillo-turquesa",
-    "name": "Anillo de alambre turquesa",
+    "name": "Anillo enrejado · Turquesa",
     "price": 0,
     "category": "Otros",
     "productType": "Anillos",
@@ -80,11 +84,13 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Anillos enrejados",
+    "colorName": "Turquesa"
   },
   {
     "id": "taller-anillo-verde",
-    "name": "Anillo de alambre verde",
+    "name": "Anillo enrejado · Verde",
     "price": 0,
     "category": "Otros",
     "productType": "Anillos",
@@ -101,7 +107,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Anillos enrejados",
+    "colorName": "Verde"
   },
   {
     "id": "taller-abanico-claro",
@@ -123,7 +131,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros de abanico",
+    "colorName": "Claros"
   },
   {
     "id": "taller-abanico-negro",
@@ -143,11 +153,13 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros de abanico",
+    "colorName": "Negros"
   },
   {
     "id": "taller-flor-plateada",
-    "name": "Aros de flor plateados",
+    "name": "Flor colgante de alambrismo",
     "price": 0,
     "category": "Aros",
     "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
@@ -169,7 +181,7 @@
   },
   {
     "id": "taller-flor-abierta-plateada",
-    "name": "Aros de flor abierta plateados",
+    "name": "Doble flor de alambrismo · Plateado",
     "price": 0,
     "category": "Aros",
     "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
@@ -185,11 +197,13 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Doble flor de alambrismo",
+    "colorName": "Plateado"
   },
   {
     "id": "taller-flor-abierta-dorada",
-    "name": "Aros de flor abierta dorados",
+    "name": "Doble flor de alambrismo · Dorado",
     "price": 0,
     "category": "Aros",
     "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
@@ -205,7 +219,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Doble flor de alambrismo",
+    "colorName": "Dorado"
   },
   {
     "id": "taller-semicirculo-azul",
@@ -225,7 +241,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros de semicírculo",
+    "colorName": "Azul"
   },
   {
     "id": "taller-semicirculo-turquesa",
@@ -247,7 +265,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros de semicírculo",
+    "colorName": "Turquesa"
   },
   {
     "id": "taller-semicirculo-rojo",
@@ -269,7 +289,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros de semicírculo",
+    "colorName": "Rojo"
   },
   {
     "id": "taller-semicirculo-verde",
@@ -291,7 +313,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros de semicírculo",
+    "colorName": "Verde"
   },
   {
     "id": "taller-semicirculo-blanco",
@@ -311,11 +335,13 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros de semicírculo",
+    "colorName": "Blanco"
   },
   {
     "id": "taller-gota-transparente",
-    "name": "Aros de gota transparente",
+    "name": "Aros espiga de piedras · Transparente",
     "price": 0,
     "category": "Aros",
     "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
@@ -331,11 +357,13 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros espiga de piedras",
+    "colorName": "Transparente"
   },
   {
     "id": "taller-gota-turquesa",
-    "name": "Aros de gota turquesa",
+    "name": "Aros espiga de piedras · Turquesa",
     "price": 0,
     "category": "Aros",
     "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
@@ -351,11 +379,13 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros espiga de piedras",
+    "colorName": "Turquesa"
   },
   {
     "id": "taller-gota-amarillo",
-    "name": "Aros de gota amarillo",
+    "name": "Aros espiga de piedras · Amarillo",
     "price": 0,
     "category": "Aros",
     "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
@@ -371,11 +401,13 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros espiga de piedras",
+    "colorName": "Amarillo"
   },
   {
     "id": "taller-gota-verde",
-    "name": "Aros de gota verde",
+    "name": "Aros espiga de piedras · Verde",
     "price": 0,
     "category": "Aros",
     "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
@@ -391,11 +423,13 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros espiga de piedras",
+    "colorName": "Verde"
   },
   {
     "id": "taller-gota-azul",
-    "name": "Aros de gota azul",
+    "name": "Aros espiga de piedras · Azul",
     "price": 0,
     "category": "Aros",
     "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
@@ -411,11 +445,13 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros espiga de piedras",
+    "colorName": "Azul"
   },
   {
     "id": "taller-gota-naranjo",
-    "name": "Aros de gota naranjo",
+    "name": "Aros espiga de piedras · Naranjo",
     "price": 0,
     "category": "Aros",
     "description": "Pieza del taller Camicat, hecha a mano en Requínoa. Consulta sus materiales y medidas antes de elegir.",
@@ -431,7 +467,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros espiga de piedras",
+    "colorName": "Naranjo"
   },
   {
     "id": "taller-cuentas-multicolor",
@@ -451,7 +489,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros de cuentas",
+    "colorName": "Multicolor"
   },
   {
     "id": "taller-cuentas-blanco",
@@ -471,7 +511,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros de cuentas",
+    "colorName": "Blanco"
   },
   {
     "id": "taller-cuentas-verde",
@@ -491,7 +533,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros de cuentas",
+    "colorName": "Verde"
   },
   {
     "id": "taller-cuentas-cafe",
@@ -511,7 +555,9 @@
     "stock": null,
     "featured": false,
     "tag": "Hecho a mano",
-    "source": "taller-20261201"
+    "source": "taller-20261201",
+    "groupName": "Aros de cuentas",
+    "colorName": "Café"
   },
   {
     "id": "taller-cuentas-colores",
