@@ -41,7 +41,7 @@ const catalogVariantSelection=new Map();
 const catalogSwatches={
  rosado:'#bf6680',rosa:'#bf6680',azul:'#31629a',turquesa:'#308882',verde:'#55734d',
  rojo:'#a0474a',blanco:'#faf7eb',claro:'#ded6bb',claros:'#ded6bb',negro:'#252526',negros:'#252526',plateado:'#aeb6bf',
- dorado:'#b79040',fucsia:'#ad3279','azul claro':'#72a6c9','azul intenso':'#244d99',transparente:'#e9eeeb',amarillo:'#d9ae48',naranjo:'#cb733a',cafe:'#775645',gris:'#84848a',celeste:'#8dc9d5',irisado:'#525072'
+ dorado:'#b79040',fucsia:'#ad3279',lila:'#9a7dbd','azul claro':'#72a6c9','azul intenso':'#244d99',transparente:'#e9eeeb',amarillo:'#d9ae48',naranjo:'#cb733a',cafe:'#775645',gris:'#84848a',celeste:'#8dc9d5',irisado:'#525072'
 };
 const variantLabel=value=>typeof value==='string'&&value.trim().length<=85?value.trim():'';
 function variantKey(p){
@@ -71,6 +71,14 @@ function variantControls(p,options,context){
   const label=variantLabel(v.colorName),swatch=swatchBackground(label);
   return `<button type="button" class="catalog-variant-button" ${attr}="${escapeHtml(v.id)}" aria-label="${escapeHtml(label)}" aria-pressed="${v.id===p.id}" title="${escapeHtml(label)}"><span class="catalog-variant-dot${swatch?'':' is-pattern'}" ${swatch?`style="--variant-color:${swatch}"`:''} aria-hidden="true"></span></button>`;
  }).join('')}</div></div>`;
+}
+// A real photo batch publishes a date in its source; undated pieces follow dated batches.
+function catalogArrivalDate(p){
+ const batch=typeof p.source==='string'?p.source.match(/-(\d{4})(\d{2})(\d{2})$/):null;
+ const date=batch?batch.slice(1).join('-'):'';
+ if(!date)return 0;
+ const utc=new Date(date+'T00:00:00Z');
+ return Number.isFinite(utc.valueOf())&&utc.toISOString().startsWith(date+'T')?utc.valueOf():0;
 }
 const CATALOG_BATCH=16;
 let catalogLimit=CATALOG_BATCH,lastCatalogQuery='';
@@ -121,9 +129,19 @@ function renderProducts(){
  });
  if(sort==='name')shown.sort((a,b)=>a.name.localeCompare(b.name,'es'));
  if(sort==='featured')shown.sort((a,b)=>Number(quantityLimit(b)>0)-Number(quantityLimit(a)>0)||Number(b.featured??featureDefaults.has(b.id))-Number(a.featured??featureDefaults.has(a.id)));
- const shownGroups=catalogFamilies(shown);
- $('#products').innerHTML=[...shownGroups.entries()].slice(0,catalogLimit).map(([key,group])=>{
-  const p=group.find(v=>v.id===catalogVariantSelection.get(key))||group[0], grouped=(families.get(key)?.length||0)>1;
+ const shownGroups=catalogFamilies(shown),renderGroups=[...shownGroups.entries()];
+ const newestByGroup=new Map();
+ if(sort==='newest'){
+  const arrivals=new Map(products.map((p,index)=>[p.id,[catalogArrivalDate(p),index]]));
+  const compareArrival=(a,b)=>{
+   const [dayA,idxA]=arrivals.get(a.id),[dayB,idxB]=arrivals.get(b.id);
+   return dayB-dayA||(dayA?idxB-idxA:0);
+  };
+  for(const [key,group] of renderGroups)newestByGroup.set(key,group.reduce((best,p)=>compareArrival(p,best)<0?p:best));
+  renderGroups.sort(([a],[b])=>compareArrival(newestByGroup.get(a),newestByGroup.get(b)));
+ }
+ $('#products').innerHTML=renderGroups.slice(0,catalogLimit).map(([key,group])=>{
+  const p=group.find(v=>v.id===catalogVariantSelection.get(key))||newestByGroup.get(key)||group[0], grouped=(families.get(key)?.length||0)>1;
   const title=grouped?escapeHtml(variantLabel(p.groupName)):escapeHtml(p.name);
   const name=escapeHtml(p.name),id=escapeHtml(p.id),saved=favoriteIds.has(p.id),available=quantityLimit(p)>0,consult=p.price===0;const f=p.photoFrame;const frame=f&&[f.x,f.y,f.zoom].every(Number.isFinite)&&f.x>=0&&f.x<=100&&f.y>=0&&f.y<=100&&f.zoom>=1&&f.zoom<=2?` style="object-position:${f.x}% ${f.y}%;transform:scale(${f.zoom});transform-origin:${f.x}% ${f.y}%"`:'';
   const reference=defaults.find(item=>item.id===p.id&&item.image===p.image);
