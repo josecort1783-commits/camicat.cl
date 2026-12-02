@@ -41,7 +41,7 @@ const catalogVariantSelection=new Map();
 const catalogSwatches={
  rosado:'#bf6680',rosa:'#bf6680',azul:'#31629a',turquesa:'#308882',verde:'#55734d',
  rojo:'#a0474a',blanco:'#faf7eb',claro:'#ded6bb',claros:'#ded6bb',negro:'#252526',negros:'#252526',plateado:'#aeb6bf',
- dorado:'#b79040',fucsia:'#ad3279',lila:'#9a7dbd','azul claro':'#72a6c9','azul intenso':'#244d99',transparente:'#e9eeeb',amarillo:'#d9ae48',naranjo:'#cb733a',cafe:'#775645',gris:'#84848a',celeste:'#8dc9d5',irisado:'#525072'
+ dorado:'#b79040',fucsia:'#ad3279',lila:'#9a7dbd','azul claro':'#72a6c9','azul intenso':'#244d99',transparente:'#e9eeeb',amarillo:'#d9ae48',naranjo:'#cb733a',cafe:'#775645',gris:'#84848a',celeste:'#8dc9d5',irisado:'#525072',malva:'#997388',durazno:'#e6a878','gris ahumado':'#706b78','rosa palido':'#e8bacb'
 };
 const variantLabel=value=>typeof value==='string'&&value.trim().length<=85?value.trim():'';
 function variantKey(p){
