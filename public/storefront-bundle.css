@@ -2901,3 +2901,80 @@ body.brand-atelier .appearance-settings>summary{
 
 #productDialog .detail-care>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;min-height:44px}#productDialog .detail-care>summary::-webkit-details-marker{display:none}#productDialog .detail-care>summary::marker{content:''}#productDialog .detail-care>summary::after{content:'+';font:400 21px/1 Arial,sans-serif;color:#3f6043}#productDialog .detail-care[open]>summary::after{content:'−'}
 
+
+/* Source: catalog-mobile-finish.css */
+/* The title introduces the collection; guides follow the products. */
+:root[data-jewel-scene] body #coleccion .shop-title {
+  gap: 8px 18px; margin-bottom: 9px; padding-bottom: 0;
+}
+:root[data-jewel-scene] body #coleccion .shop-title h2 {
+  margin: 0; font-size: clamp(1.8rem, 5.5vw, 2.55rem); line-height: 1.12;
+}
+:root[data-jewel-scene] body #coleccion .shop-title h2::after { display: none; }
+:root[data-jewel-scene] body #coleccion .shop-title p {
+  margin: 5px 0 0; font-size: .95rem; line-height: 1.45;
+}
+:root[data-jewel-scene] body #coleccion .catalog-extra-links { margin: 0; gap: 0 14px; }
+:root[data-jewel-scene] body #coleccion .catalog-extra-links .text-link {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-size: .875rem;
+}
+:root[data-jewel-scene] body #coleccion .catalog-delivery {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 12px;
+  padding: 7px 9px; font-size: .8125rem; line-height: 1.45;
+}
+#coleccion .catalog-footer .artisan-resources {
+  gap: 0 14px; padding: 8px 0 0; margin: 0;
+  border: 0; border-top: 1px solid var(--collection-line);
+}
+#coleccion .catalog-footer .artisan-resources a {
+  display: inline-flex; min-height: 44px; align-items: center; padding: 0;
+}
+
+/* Quote buttons follow each piece, not the height of a neighbor's color menu. */
+:root[data-jewel-scene] body #products.product-grid:not(.list-mode) .quick-add {
+  margin: 0; flex: none;
+}
+:root[data-jewel-scene] body #products .product-meta { padding: 10px 0 8px; }
+
+@media (max-width: 650px) {
+  :root[data-jewel-scene] body #coleccion .shop-title { margin-bottom: 5px; }
+  :root[data-jewel-scene] body #coleccion.shop-section { padding-top: 16px; scroll-margin-top: 4px; }
+  :root[data-jewel-scene] body #products .product-meta b { font-size: .9rem; }
+  :root[data-jewel-scene] body #products.product-grid:not(.list-mode) { row-gap: 18px; }
+  /* Tienda in the fixed dock and Volver a filtros still offer an unobstructed way back. */
+  #backToTop { display: none !important; }
+}
+
+/* These two originals contain letterbox bars. Hide only the measured bars in
+   the product view; the original file, full image width and gallery stay intact. */
+#productDialog .detail-compact .detail-photo img[src$="/pieza-09.webp"] {
+  clip-path: inset(9.9558% 0); transform: none;
+}
+#productDialog .detail-compact .detail-photo img[src$="/pieza-92.webp"] {
+  clip-path: inset(9.9166% 0); transform: none;
+}
+@media (max-width: 650px) {
+  :root[data-jewel-scene] body #coleccion .catalog-extra-links #giftOpen2 { display: none; }
+}
+
+@media (max-width: 650px) {
+  /* Keep colors reachable without making every row as tall as the widest set. */
+  #coleccion #products:not(.list-mode) .catalog-variants { width: 100%; min-width: 0; }
+  #coleccion #products:not(.list-mode) .catalog-variant-swatches {
+    flex-wrap: nowrap; gap: 2px; max-width: 100%; margin: 0;
+    padding: 3px 2px 5px; overflow-x: auto; scrollbar-width: thin;
+    scrollbar-color: var(--collection-line) transparent;
+  }
+  #coleccion #products:not(.list-mode) .catalog-variant-swatches .catalog-variant-button { flex: 0 0 44px; }
+  #coleccion #products:not(.list-mode) .catalog-variant-swatches .catalog-variant-button:focus-visible {
+    outline-offset: -2px;
+  }
+  #coleccion .catalog-command-row { gap: 0; margin-bottom: 8px; }
+  #coleccion .catalog-command-row>span { display: none; }
+  #coleccion .catalog-command-row>button {
+    width: auto; min-height: 44px; padding: 6px 10px;
+    color: var(--collection-ink); background: transparent;
+    border: 1px solid var(--collection-line); font-size: .8125rem;
+  }
+}
+
