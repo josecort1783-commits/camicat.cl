@@ -2688,3 +2688,70 @@ body.brand-atelier .appearance-settings button{font-size:14px;min-height:44px}
  :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs button{justify-content:center;text-align:center;white-space:normal;font-size:13px;min-height:50px;padding:8px 4px}
 }
 
+
+/* Source: photo-atelier.css */
+/* Photograph-led catalogue: real colours and individual focus points, with full originals in the viewer. */
+#coleccion .workshop-gallery { margin:44px 0 30px; padding:34px 0 0; border-top:1px solid #65745c38; }
+.workshop-heading { display:flex; justify-content:space-between; align-items:end; gap:24px; margin-bottom:24px; }
+.workshop-heading>div { max-width:620px; }
+.workshop-heading .eyebrow { color:#637558; font-size:10px; letter-spacing:.16em; }
+#coleccion .workshop-heading h2 { font-family:Georgia,serif; font-size:clamp(27px,3vw,39px); font-weight:400; line-height:1.13; letter-spacing:-.035em; margin:11px 0; color:#2f4837; }
+.workshop-heading p { font-size:14px; line-height:1.7; margin:0; color:#596650; }
+.workshop-studio-link { flex-shrink:0; color:#36563d; font-size:13px; text-underline-offset:5px; padding:12px 0; }
+.workshop-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:25px 18px; }
+.workshop-card { min-width:0; background:#f5f1e8; border:1px solid #74866a30; border-radius:14px; overflow:hidden; box-shadow:0 5px 18px #253b2910; }
+.workshop-card[hidden] { display:none; }
+.workshop-frame { display:block; position:relative; width:100%; aspect-ratio:4/5; overflow:hidden; border:0; padding:0; background:#e4e3d7; cursor:zoom-in; border-radius:0; }
+.workshop-frame img { display:block; width:100%; height:100%; object-fit:cover; object-position:var(--photo-x,50%) var(--photo-y,50%); transform:scale(var(--photo-zoom,1)); transform-origin:var(--photo-x,50%) var(--photo-y,50%); }
+.workshop-enlarge { position:absolute; bottom:12px; right:12px; background:#f8f5eced; border:1px solid #ffffff9c; border-radius:30px; padding:8px 12px; color:#304f3a; font:11px/1.2 'DM Sans',sans-serif; box-shadow:0 2px 9px #0001; }
+.workshop-card-copy { padding:16px; }
+.workshop-category { display:block; font-size:10px; color:#66765e; letter-spacing:.04em; }
+#coleccion .workshop-card h3 { font:400 20px/1.23 Georgia,serif; letter-spacing:-.02em; color:#2e4535; margin:9px 0 6px; }
+.workshop-colour { font:12px/1.5 'DM Sans',sans-serif; color:#66715b; min-height:18px; margin:0 0 12px; }
+.workshop-thumbs { display:flex; flex-wrap:wrap; gap:6px; min-height:40px; margin:12px 0 15px; }
+.workshop-thumbs button { width:44px; height:44px; min-height:44px; padding:2px; border:1px solid #bdc5b2; border-radius:7px; overflow:hidden; background:#edeade; }
+.workshop-thumbs button[aria-pressed="true"] { border-color:#365b3f; box-shadow:0 0 0 1px #365b3f; }
+.workshop-thumbs img { width:100%; height:100%; object-fit:cover; object-position:var(--photo-x,50%) var(--photo-y,50%); border-radius:4px; }
+.workshop-consult { display:flex; justify-content:space-between; align-items:center; min-height:44px; padding:10px 12px; border:1px solid #71866c; border-radius:8px; color:#304e37; font:500 12px/1.4 'DM Sans',sans-serif; text-decoration:none; background:#e8eddf; }
+.workshop-more { display:block; margin:25px auto 0; min-height:46px; border:1px solid #7b8d71; border-radius:30px; padding:12px 24px; color:#35533b; background:#ecebdf; font-size:13px; }
+.workshop-gallery button:focus-visible,.workshop-gallery a:focus-visible,.workshop-photo-dialog button:focus-visible { outline:3px solid #486749; outline-offset:3px; }
+.workshop-photo-dialog { width:min(860px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:24px; color:#2e4535; background:#f4f1e8; border:1px solid #b1bba5; border-radius:15px; }
+.workshop-photo-dialog::backdrop { background:#173b2cbd; backdrop-filter:blur(5px); }
+.workshop-photo-top { display:flex; align-items:start; justify-content:space-between; gap:16px; }
+.workshop-photo-top h2 { margin:8px 0 15px; font:400 clamp(23px,4vw,32px)/1.15 Georgia,serif; }
+.workshop-photo-top .eyebrow { font-size:9px; }
+.workshop-photo-top button { flex-shrink:0; min-height:44px; padding:8px 13px; border:1px solid #aab69c; border-radius:30px; color:#35573a; background:#e5e9da; }
+.workshop-full-photo { position:relative; margin:0; padding:12px; border-radius:10px; background:#e3e2d7; }
+.workshop-full-photo img { display:block; width:100%; height:55dvh; max-height:650px; min-height:200px; object-fit:contain; border-radius:5px; }
+.workshop-full-photo figcaption { text-align:center; margin-top:10px; font-size:13px; }
+.workshop-photo-navigation { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:14px 0; }
+.workshop-photo-navigation button { min-height:44px; border:1px solid #aab69c; border-radius:7px; background:transparent; padding:9px 13px; color:#35573a; font-size:12px; }
+.workshop-photo-navigation button:disabled { opacity:.4; cursor:default; }
+.workshop-photo-navigation span { font-size:12px; }
+.workshop-photo-dialog>.button { display:flex; width:100%; justify-content:center; border-radius:9px; }
+.workshop-photo-dialog>p { text-align:center; font-size:12px; line-height:1.6; color:#63715b; margin:12px 0 0; }
+/* A calm, neutral jewellery table rather than a dark gaming-style viewer. */
+#estudio-3d .studio-window,.jewel-3d-dialog .three-stage { background:radial-gradient(ellipse at 40% 25%,#fbf9f0 0%,#e8e9dd 55%,#cbd7bf 100%); border-color:#81947760; }
+#estudio-3d .studio-window:before,.three-stage:before { border-color:#7d91633b; }
+.three-stage-label,.three-stage-hint { color:#3d5841; font-size:11px; letter-spacing:.025em; }
+.three-stage-label { top:17px; font-size:9px; }
+.three-status { color:#375239; }
+.three-sidebar .three-pieces { grid-template-columns:1fr 1fr; }
+.three-stones { display:flex; gap:6px; margin:12px 0; }
+.three-stones button { flex:1; min-height:42px; padding:8px; border:1px solid #9baa8c; border-radius:8px; background:#edece0; color:#3d5841; font-size:11px; }
+.three-stones button[aria-pressed=true] { background:#d6e0cb; box-shadow:inset 0 0 0 1px #69855c; }
+.studio-pieces { flex-wrap:wrap; }
+@media(hover:hover) and (prefers-reduced-motion:no-preference) { .workshop-consult:hover,.workshop-more:hover { background:#dce5cf; border-color:#36583a; } .workshop-frame:hover .workshop-enlarge { background:#fffdf4; } }
+@media(max-width:900px) { .workshop-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 15px; } .workshop-heading { align-items:start; flex-direction:column; gap:8px; } }
+@media(max-width:540px) { #coleccion .workshop-gallery { margin-top:30px; padding-top:26px; } .workshop-grid { gap:16px 10px; } .workshop-card-copy { padding:12px 10px; } #coleccion .workshop-card h3 { font-size:18px; } .workshop-category { font-size:9px; } .workshop-consult { font-size:11px; padding:9px; } .workshop-thumbs { gap:6px; } .workshop-thumbs button { width:44px; height:44px; } .workshop-enlarge { bottom:8px; right:8px; font-size:10px; padding:7px 9px; } .workshop-heading p { font-size:13px; } .workshop-photo-dialog { padding:16px; } .workshop-photo-top { gap:9px; } .workshop-photo-top button { font-size:11px; padding:8px; } .workshop-full-photo { padding:8px; } .workshop-full-photo img { height:48dvh; } .three-sidebar .three-pieces { grid-template-columns:repeat(2,minmax(0,1fr)); } .three-pieces button { min-height:64px; } .three-stones button { font-size:11px; } }
+@media(max-width:360px) { .workshop-grid { grid-template-columns:1fr; } .workshop-frame { aspect-ratio:1/1; } .workshop-card-copy { padding:16px; } .workshop-thumbs button { width:44px; height:44px; } }
+
+/* Hide only the screenshot margins in legacy source photos; never crop the full-photo view. */
+#products .product-view img[src="assets/joya-0.webp"],#products .product-view img[src="assets/joya-2.webp"],#products .product-view img[src="assets/joya-4.webp"],#products .product-view img[src="assets/joya-8.webp"],#products .product-view img[src="assets/joya-10.webp"],#products .product-view img[src="assets/joya-15.webp"] { transform:scale(1.1); }
+
+#jewel3DDialog .three-stage-label,#jewel3DDialog .three-stage-hint { color:#3d5841; text-shadow:none; }
+#jewel3DDialog .three-pieces { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.workshop-card { display:flex; flex-direction:column; }
+.workshop-card-copy { display:flex; flex-direction:column; flex:1; }
+.workshop-card-copy .workshop-consult { margin-top:auto; }
+
