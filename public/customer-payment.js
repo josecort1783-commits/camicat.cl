@@ -26,7 +26,7 @@
   $('paymentTotal').textContent=o.total!==null?A.money(o.total):o.estimate!==null?A.money(o.estimate):'Por confirmar';
   $('paymentTotalNote').textContent=o.total!==null?'Incluye la entrega según las condiciones confirmadas por Camicat.':'Todavía no se cobrará este importe. Camicat confirma el total final antes de habilitar Webpay.';
   $('paymentForm').hidden=!data.canPay;$('paymentTrack').hidden=!paid||!data.trackingUrl;
-  $('paymentFollowStep').toggleAttribute('aria-current',paid);
+  document.querySelectorAll('.purchase-steps li').forEach(item=>item.removeAttribute('aria-current'));document.querySelectorAll('.purchase-steps li')[paid?2:1].setAttribute('aria-current','step');
   if(paid){
    settleCart(o,p);
    $('paymentTitle').textContent='Gracias. Tu pago está confirmado.';

@@ -48,3 +48,5 @@
 .tracking-paid{background:#e3ecd9;padding:12px 16px;border-radius:8px;color:#3a5c3d;font-size:13px;line-height:1.6}
 @media(max-width:740px){.payment-shell{padding:18px 16px 40px}.payment-content{grid-template-columns:1fr;gap:16px}.payment-review,.payment-action-panel,.payment-no-link{padding:22px}.payment-intro{margin:28px 0 22px}.payment-intro h1{font-size:33px}.purchase-steps{font-size:11px;gap:6px;padding:18px 0}.purchase-steps li{gap:6px}.payment-total strong{font-size:27px}#orderRequestDialog{padding:23px;width:calc(100% - 24px)}#orderRequestDialog h2{font-size:27px}#productDialog .product-detail-layout{gap:20px}.checkout-steps{font-size:11px;gap:6px}}
 @media(prefers-reduced-motion:reduce){.payment-page *{scroll-behavior:auto}}
+
+#productDialog .detail-care>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;min-height:44px}#productDialog .detail-care>summary::-webkit-details-marker{display:none}#productDialog .detail-care>summary::marker{content:''}#productDialog .detail-care>summary::after{content:'+';font:400 21px/1 Arial,sans-serif;color:#3f6043}#productDialog .detail-care[open]>summary::after{content:'−'}
