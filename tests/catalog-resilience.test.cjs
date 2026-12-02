@@ -98,3 +98,17 @@ test('the welcome promotion does not display for quote-only inventory, but retur
   assert.ok(offers.every(x=>!x.hidden));
  }finally{dom.window.close();}
 });
+
+test('discloses fallback and allows a manual immediate retry without losing cart data',async()=>{
+ const {dom,w,$,load,rows}=fixture();
+ try{
+  let calls=0;
+  w.fetch=async()=>{if(++calls===1)throw Error('slow connection');return {ok:true,json:async()=>[{revision:9,products:rows}]}};
+  load('app.js');load('cloud-catalog.js');await tick();
+  assert.equal($('#catalogConnectionNote').hidden,false);
+  assert.match($('#catalogConnectionStatus').textContent,/copia del catálogo/);
+  assert.equal($('#resultCount').textContent,'30 piezas');
+  $('#catalogRetry').click();await tick();
+  assert.equal(calls,2);assert.equal($('#catalogConnectionNote').hidden,true);
+ }finally{dom.window.close();}
+});

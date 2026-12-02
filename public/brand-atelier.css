@@ -87,3 +87,7 @@ body.brand-atelier .appearance-settings button{font-size:14px;min-height:44px}
  :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 12px 14px;gap:4px}
  :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs button{justify-content:center;text-align:center;white-space:normal;font-size:13px;min-height:50px;padding:8px 4px}
 }
+
+body.brand-atelier .appearance-settings>summary{
+ color:#234232;background:#f3f1e7;padding-inline:12px;border-radius:4px;
+}

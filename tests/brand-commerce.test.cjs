@@ -16,7 +16,7 @@ test('la ficha compacta muestra disponibilidad sin inventar materiales y conserv
 });
 test('la piedra confirmada se muestra como texto y agregar conserva el precio',()=>{
  const t=setup({stoneName:'Cuarzo <b>prueba</b>',material:'Alambre de prueba',dimensions:'3 cm',care:'Cuidado de prueba',variants:'Tono de prueba',delivery:'Condición de prueba',stock:2}),{$,d}=t;try{
-  d.querySelector('[data-view="flor-verde"]').click();assert.match($('productDetail').textContent,/Piedra: Cuarzo <b>prueba<\/b>/);assert.equal(d.querySelector('.detail-stone b,.detail-facts'),null);assert.doesNotMatch($('productDetail').textContent,/3 cm|Condición de prueba/);
+  d.querySelector('[data-view="flor-verde"]').click();assert.match($('productDetail').textContent,/Piedra: Cuarzo <b>prueba<\/b>/);assert.equal(d.querySelector('.detail-stone b,.detail-facts'),null);assert.match($('productDetail').textContent,/Material: Alambre de prueba · Medida: 3 cm/);assert.doesNotMatch($('productDetail').textContent,/Condición de prueba/);
   $('detailAdd').click();assert.equal($('cartDialog').open,true);assert.equal($('cartCount').textContent,'1');assert.match($('cartTotal').textContent,/14.990/);
   $('checkout').click();$('customer').value='Cliente de prueba';$('customerEmail').value='cliente@example.invalid';$('checkoutEmailConsent').checked=true;
   $('orderForm').dispatchEvent(new t.w.Event('submit',{cancelable:true}));assert.equal($('checkoutReview').hidden,false);
@@ -137,5 +137,23 @@ test('cotizar sin precio muestra el flujo correcto y solo indica un cargo de env
   $('cartQuoteOther').value='Curicó';$('cartQuoteOther').dispatchEvent(new w.Event('input'));
   assert.match(text(),/Despacho a Curicó: valor por confirmar/);assert.doesNotMatch(text(),/4.000/);
   d.querySelector('[data-cart-delivery="retiro"]').click();assert.doesNotMatch(text(),/Curicó/);
+ }finally{w.close();}
+});
+
+test('al pasar de cotización a compra se conserva la comuna y la revisión muestra el contacto y el detalle',()=>{
+ const t=setup({stock:2,price:0}),{$,d,w}=t;try{
+  d.querySelector('[data-add="flor-verde"]').click();
+  d.querySelector('[data-add="flor-dorada"]').click();
+  d.querySelector('[data-cart-delivery="envio"]').click();
+  $('cartQuoteCommune').value='Machalí';$('cartQuoteCommune').dispatchEvent(new w.Event('change'));
+  d.querySelector('[data-remove="flor-verde"]').click();
+  $('checkout').click();
+  assert.equal($('customerCommune').value,'Machalí');assert.equal($('customerRegion').value,'Libertador General Bernardo O’Higgins');
+  assert.match($('orderShipping').textContent,/4\.000/);
+  $('customer').value='Cliente de prueba';$('customerEmail').value='cliente@example.invalid';$('checkoutEmailConsent').checked=true;
+  $('customerPhone').value='+56 9 1111 1111';$('customerAddress').value='Calle de prueba 123';$('customerApartment').value='Oficina <b>204</b>';
+  $('orderForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
+  assert.equal($('checkoutReview').hidden,false);assert.match($('reviewCustomer').textContent,/\+56 9 1111 1111/);assert.match($('reviewCustomer').textContent,/Oficina <b>204<\/b>/);
+  assert.ok(![...$('reviewCustomer').querySelectorAll('b')].some(x=>x.textContent==='204'));
  }finally{w.close();}
 });

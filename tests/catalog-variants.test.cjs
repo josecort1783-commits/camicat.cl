@@ -22,7 +22,7 @@ const storefront=()=>{
 test('catalog card groups explicit colors and adds the selected SKU without collapsing inventory',()=>{
  const dom=storefront();try{
   const d=dom.window.document;
-  assert.equal(d.querySelector('#resultCount').textContent,'9 piezas');
+  assert.equal(d.querySelector('#resultCount').textContent,'30 piezas');
   const card=d.querySelector('[data-card-variant="taller-anillo-azul"]').closest('.product-card');
   assert.equal(card.querySelector('h3').textContent,'Anillos enrejados');
   assert.equal(card.querySelectorAll('[data-card-variant]').length,4);

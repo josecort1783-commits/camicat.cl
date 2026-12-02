@@ -77,7 +77,7 @@
  function showRecent(){
   const current=recent.map(find).filter(Boolean);
   recentSection.hidden=!current.length;
-  $('#recentList').innerHTML=current.map(p=>`<button type="button" class="recent-piece" data-recent-view="${escapeHtml(p.id)}" aria-label="Volver a ver ${escapeHtml(p.name)}">${photo(p,64,64)}<span><small>${escapeHtml(p.category)}</small><strong>${escapeHtml(p.name)}</strong></span>${uiIcon('arrow-up-right')}</button>`).join('');
+  $('#recentList').innerHTML=current.map(p=>`<button type="button" class="recent-piece" data-recent-view="${escapeHtml(p.id)}">${photo(p,64,64)}<span><small>${escapeHtml(p.category)}</small><strong>${escapeHtml(p.name)}</strong></span>${uiIcon('arrow-up-right')}</button>`).join('');
  }
  function saveRecent(){
   try{localStorage.setItem(KEY+recentKey,JSON.stringify(recent));}catch{/* Browsing still works without local storage. */}

@@ -1142,6 +1142,21 @@ main > #coleccion + .fair-banner { margin-top: var(--finish-gap); }
  #productDialog .detail-compact .detail-copy h2 { font-size: clamp(1.45rem, 6vw, 2rem); }
 }
 
+/* Give the original portrait more space without cropping the piece. */
+@media (min-width: 361px) and (max-width: 650px) and (min-height: 680px) {
+ #productDialog .detail-compact .detail-photo {height:clamp(235px,34dvh,312px);}
+}
+#productDialog .detail-compact .detail-copy h2 {overflow-wrap:anywhere;}
+
+#productDialog .detail-compact :is(.detail-note,.detail-known-facts) {
+ margin:0;font-size:.85rem;line-height:1.45;color:inherit;overflow-wrap:anywhere;
+}
+.catalog-connection:not([hidden]) {
+ display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;
+ padding:8px 12px;margin:0 0 12px;background:#e7ebdf;border-radius:6px;color:#2e4938;font-size:.875rem;
+}
+.catalog-connection .text-link{min-height:44px;text-decoration:underline;text-underline-offset:3px}
+
 
 /* Source: catalog-discovery.css */
 /* The storefront follows the workshop's paper and ink palette. */
@@ -2758,6 +2773,10 @@ body.brand-atelier .appearance-settings button{font-size:14px;min-height:44px}
 @media(max-width:760px){
  :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 12px 14px;gap:4px}
  :root[data-jewel-scene] body.brand-atelier .atelier-hero .folio .atelier-tabs button{justify-content:center;text-align:center;white-space:normal;font-size:13px;min-height:50px;padding:8px 4px}
+}
+
+body.brand-atelier .appearance-settings>summary{
+ color:#234232;background:#f3f1e7;padding-inline:12px;border-radius:4px;
 }
 
 

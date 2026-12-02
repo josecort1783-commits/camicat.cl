@@ -12,7 +12,7 @@ test('quitar búsqueda restaura el catálogo y conserva el botón durante render
  const {w,d,dom}=fixture();try{
   const search=d.getElementById('search');search.value='dorada';search.dispatchEvent(new w.Event('input',{bubbles:true}));
   const tag=d.querySelector('#catalogActiveFilters button');assert.ok(tag);w.dispatchEvent(new w.Event('camicat:catalog-render'));assert.equal(d.querySelector('#catalogActiveFilters button'),tag);
-  tag.click();assert.equal(search.value,'');assert.equal(d.getElementById('catalogActiveFilters').hidden,true);assert.equal(d.getElementById('resultCount').textContent,'9 piezas');
+  tag.click();assert.equal(search.value,'');assert.equal(d.getElementById('catalogActiveFilters').hidden,true);assert.equal(d.getElementById('resultCount').textContent,'30 piezas');
  }finally{dom.window.close()}
 });
 test('Ctrl K abre los comandos, filtra acciones y Enter navega a personalizar',()=>{
@@ -34,11 +34,11 @@ test('los enlaces de las guías abren la categoría correcta y permiten volver a
  const {d,dom}=fixture('https://www.camicat.cl/?categoria=Aros#coleccion');try{
   assert.equal(d.querySelector('.chips [data-filter="Aros"]').getAttribute('aria-pressed'),'true');
   const cards=[...d.querySelectorAll('#products .catalog-category')];assert.ok(cards.length>0);assert.ok(cards.every(x=>x.textContent==='Aros'));
-  d.getElementById('clearCatalogFilters').click();assert.equal(d.getElementById('resultCount').textContent,'9 piezas');assert.equal(d.querySelector('.chips [data-filter="Todos"]').getAttribute('aria-pressed'),'true');
+  d.getElementById('clearCatalogFilters').click();assert.equal(d.getElementById('resultCount').textContent,'30 piezas');assert.equal(d.querySelector('.chips [data-filter="Todos"]').getAttribute('aria-pressed'),'true');
  }finally{dom.window.close()}
 });
 test('una categoría no autorizada no vacía el catálogo ni inserta contenido',()=>{
  const {d,dom}=fixture('https://www.camicat.cl/?categoria=%3Cimg%20src=x%3E');try{
-  assert.equal(d.querySelector('.chips [data-filter="Todos"]').getAttribute('aria-pressed'),'true');assert.equal(d.getElementById('resultCount').textContent,'9 piezas');
+  assert.equal(d.querySelector('.chips [data-filter="Todos"]').getAttribute('aria-pressed'),'true');assert.equal(d.getElementById('resultCount').textContent,'30 piezas');
  }finally{dom.window.close()}
 });

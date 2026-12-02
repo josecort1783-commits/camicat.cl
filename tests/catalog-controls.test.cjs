@@ -19,3 +19,19 @@ test('return to catalogue filters restores focus and keeps an expanded filter an
   assert.equal(scroll.at(-1).options.behavior,'instant');
  }finally{dom.window.close();}
 });
+
+test('loading more pieces preserves every previously painted catalogue card',()=>{
+ const dom=new JSDOM(readFileSync('public/index.html','utf8'),{url:'https://www.camicat.cl/',runScripts:'outside-only'});
+ const w=dom.window,d=w.document;
+ try{
+  w.structuredClone=structuredClone;
+  w.eval(readFileSync('public/app.js','utf8'));
+  const grid=d.querySelector('#products'),before=[...grid.children],photo=before[0].querySelector('img');
+  assert.equal(before.length,16);
+  d.querySelector('#catalogMore').click();
+  assert.equal(grid.children.length,30);
+  assert.ok(before.every((node,index)=>node===grid.children[index]));
+  assert.equal(grid.children[0].querySelector('img'),photo);
+  assert.equal(d.activeElement.closest('.product-card'),grid.children[16]);
+ }finally{dom.window.close();}
+});
