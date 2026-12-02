@@ -85,3 +85,21 @@ test('la referencia informa en la ficha y cotización, pero no reemplaza el prec
   assert.match(new URL($('cartQuote').href).searchParams.get('text'),/2 × Flor Esmeralda: \$15.000 referencial c\/u \(precio por confirmar\)/);
  }finally{w.close();}
 });
+
+test('el presupuesto y el orden usan valores referenciales sin convertirlos en cobros',()=>{
+ const t=setup({price:0,referencePrice:12000}),{$,d,w}=t;
+ try{
+  assert.equal($('budgetReferenceHint').hidden,false);
+  $('maxPrice').value='12000';$('maxPrice').dispatchEvent(new w.Event('input'));
+  assert.ok(d.querySelector('[data-add="flor-verde"]'));
+  assert.equal(d.querySelector('[data-add="flor-dorada"]'),null);
+  assert.match($('budgetLabel').textContent,/12.000/);
+  $('maxPrice').value='11000';$('maxPrice').dispatchEvent(new w.Event('input'));
+  assert.equal(d.querySelector('[data-add="flor-verde"]'),null);
+  $('budgetReset').click();$('sort').value='asc';$('sort').dispatchEvent(new w.Event('change'));
+  const cards=[...d.querySelectorAll('#products [data-add]')].map(b=>b.dataset.add);
+  assert.ok(cards.indexOf('flor-verde')>=0&&cards.indexOf('flor-verde')<cards.indexOf('flor-dorada'));
+  d.querySelector('[data-add="flor-verde"]').click();
+  assert.equal($('checkout').hidden,true);assert.match($('cartTotal').textContent,/Por cotizar/);
+ }finally{t.dom.window.close();}
+});
