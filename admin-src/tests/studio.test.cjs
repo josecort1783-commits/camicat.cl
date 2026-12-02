@@ -2,12 +2,12 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {JSDOM}=require('jsdom');
-test('estudio carga al entrar, comparte un solo lienzo y conserva selección y acabado al ampliar',async()=>{
+for(const [mobile,label] of [[false,'escritorio'],[true,'móvil']])test('estudio en '+label+' comparte un lienzo, conserva selección y pausa fuera de pantalla',async()=>{
  const T=await import('../../public/vendor/three.module.js'),models=await import('../../public/jewel-models.mjs'),viewMath=await import('../../public/jewel-view-math.mjs');
  const dom=new JSDOM(readFileSync('../public/index.html','utf8'),{url:'https://www.camicat.cl/',runScripts:'outside-only'}),w=dom.window,d=w.document;
  let rendererCount=0,drawCount=0,visible,rafID=0;const frames=new Map();
  try{
-  w.matchMedia=()=>({matches:false,addEventListener(){}});
+  w.matchMedia=q=>({matches:!mobile&&q.includes('pointer:fine'),addEventListener(){}});
   w.IntersectionObserver=class {constructor(f){visible=f;}observe(){}};
   w.ResizeObserver=class {observe(){}};
   w.requestAnimationFrame=f=>{frames.set(++rafID,f);return rafID;};w.cancelAnimationFrame=id=>frames.delete(id);
@@ -18,7 +18,8 @@ test('estudio carga al entrar, comparte un solo lienzo y conserva selección y a
   w.testThree={...T,WebGLRenderer:TestRenderer};w.testModels=models;w.testViewMath=viewMath;
   let code=readFileSync('../public/jewel-3d.js','utf8').replace("import('./vendor/three.module.js')","Promise.resolve(window.testThree)").replace("import('./vendor/RoomEnvironment.js')","Promise.resolve({RoomEnvironment:class {}})").replace("import('./jewel-models.mjs?v=20261202')","Promise.resolve(window.testModels)").replace("import('./jewel-view-math.mjs')","Promise.resolve(window.testViewMath)");
   w.eval(code);assert.equal(rendererCount,0);
-  visible([{isIntersecting:true}]);await new Promise(r=>setTimeout(r,10));
+  visible([{isIntersecting:true,intersectionRatio:.8}]);await new Promise(r=>setTimeout(r,10));
+  if(mobile){assert.equal(rendererCount,0,'scroll does not initialize 3D on mobile');d.getElementById('studioTurn').click();await new Promise(r=>setTimeout(r,10));}
   assert.equal(rendererCount,1);assert.equal(d.querySelectorAll('#studioCanvasMount canvas').length,1);
   const frame=[...frames.entries()][0];frames.delete(frame[0]);frame[1](1000);assert.equal(drawCount,1);
   d.querySelector('[data-three-preview="necklace"]').click();await new Promise(r=>setTimeout(r,10));

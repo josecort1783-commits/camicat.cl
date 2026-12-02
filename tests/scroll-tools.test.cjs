@@ -1,0 +1,22 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+test('mobile scroll shares one frame for both progress indicators without per-scroll layout reads',()=>{
+ const nodes=new Map(),make=()=>({hidden:true,textContent:'',classList:{toggle(){}},style:{},focus(){}});
+ const get=k=>{if(!nodes.has(k))nodes.set(k,make());return nodes.get(k);};
+ const ambient=get('.ambient-canvas');let writes=0;
+ ambient.style={setProperty(){writes++;},getPropertyValue(){return '';},removeProperty(){}};
+ let reads=0,height=2000;
+ const root={get scrollHeight(){reads++;return height;},classList:{contains(){return false;}}};
+ const events={},frames=[],calls=[];
+ const w={innerHeight:1000,scrollY:0,addEventListener(name,fn){events[name]=fn;calls.push(name);},requestAnimationFrame(fn){frames.push(fn);}};
+ vm.runInNewContext(fs.readFileSync('public/navigation.js','utf8'),{document:{documentElement:root,body:{}},window:w,$:get,$$:()=>[],matchMedia:()=>({matches:true}),availableOnly:false,maxPrice:Infinity});
+ assert.equal(reads,1);
+ assert.equal(calls.filter(n=>n==='scroll').length,1);
+ w.scrollY=400;events.scroll();w.scrollY=500;events.scroll();assert.equal(frames.length,1);
+ frames.shift()();
+ assert.equal(reads,1);assert.equal(writes,0);
+ assert.equal(get('#backToTop').hidden,false);
+ assert.equal(get('#cinemaReading').style.transform,'scaleX(0.5)');
+ assert.equal(get('#scrollProgressRing').style.strokeDashoffset,'50');
+ height=3000;events.resize();frames.shift()();
+ assert.equal(reads,2);assert.equal(get('#cinemaReading').style.transform,'scaleX(0.25)');
+});

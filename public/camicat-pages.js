@@ -9,7 +9,7 @@
   wayfinding.hidden=page==='inicio';label.textContent='Más de Camicat';label.setAttribute('role','heading');label.setAttribute('aria-level','1');label.tabIndex=-1;
   document.title=page==='inicio'?title:`Más de Camicat · Accesorios artesanales`;
   switcher.href=page==='inicio'?'#mas':'#coleccion';switcher.innerHTML=page==='inicio'?'Más de Camicat '+uiIcon('arrow-up-right'):'Volver a la tienda '+uiIcon('arrow-up-right');
-  if(scroll)requestAnimationFrame(()=>{const target=document.getElementById(id==='regalos'?'destacados':id);if(target)target.scrollIntoView({behavior:'instant',block:'start'});else window.scrollTo({top:0,behavior:'instant'});if(focus&&id==='personaliza')document.querySelector('#customTitle').focus({preventScroll:true});else if(page==='mas'&&focus&&id==='mas')label.focus({preventScroll:true});if(typeof scheduleScrollUpdate==='function')scheduleScrollUpdate();});
+  if(scroll)requestAnimationFrame(()=>{const target=document.getElementById(id==='regalos'?'destacados':id);if(target)target.scrollIntoView({behavior:'instant',block:'start'});else window.scrollTo({top:0,behavior:'instant'});if(focus&&id==='personaliza')document.querySelector('#customTitle').focus({preventScroll:true});else if(page==='mas'&&focus&&id==='mas')label.focus({preventScroll:true});if(typeof invalidateScrollGeometry==='function')invalidateScrollGeometry();});
  }
  function go(hash){if(location.hash!==hash)history.pushState(null,'',hash||location.pathname+location.search);route(hash);}
  document.addEventListener('click',event=>{
