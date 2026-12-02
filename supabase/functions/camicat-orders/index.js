@@ -7,6 +7,7 @@ const mailFrom = Deno.env.get('CAMICAT_ORDER_FROM');
 const cors = {'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Vary':'Origin'};
 const response = (body,status=200) => new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
 const clean = (value,max) => typeof value==='string' ? value.trim().replace(/\s+/gu,' ').slice(0,max) : '';
+const orderCode = /^CAM-[0-9A-F]{16}$/;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const cap = /^(?:[a-f0-9]{64}|[0-9A-HJKMNP-TV-Z]{16})$/;
 const statuses = {recibido:'Solicitud recibida',cotizado:'Cotización preparada',confirmado:'Pedido confirmado',preparando:'En preparación',listo:'Listo para retirar',enviado:'Despachado',entregado:'Entregado',cancelado:'Cancelado'};
@@ -113,13 +114,19 @@ Deno.serve(async req=>{
    return response({mailConfigured:mailer.configured,notifications:await mailer.summary([p.id])});
   }
   if(p.action==='staff-list'||p.action==='staff-alerts') {
+   const code=p.action==='staff-list'?p.orderCode:undefined;
+   if(code!==undefined&&(typeof code!=='string'||!orderCode.test(code)))return response({error:'Código de pedido inválido.'},400);
    const orders=await db('camicat_orders','?select='+staffFields+'&order=created_at.desc&limit=100');
+   const needsResponse=orders.filter(o=>['recibido','cotizado'].includes(o.status)).length;
+   if(code&&!orders.some(o=>o.public_number===code)){
+    const [selected]=await db('camicat_orders','?select='+staffFields+'&public_number=eq.'+code+'&limit=1');
+    if(selected)orders.unshift(selected);
+   }
    if(mailer.configured) {
     const pending=await db('camicat_order_notifications','?select=order_id&state=in.(pending,failed,sending)&order=created_at.asc&limit=12');
     await Promise.all([...new Set(pending.map(x=>x.order_id))].slice(0,3).map(id=>mailer.dispatch(id).catch(()=>null)));
    }
    const notifications=await mailer.summary(orders.map(o=>o.id));
-   const needsResponse=orders.filter(o=>['recibido','cotizado'].includes(o.status)).length;
    if(p.action==='staff-alerts')return response({needsResponse,mailConfigured:mailer.configured});
    return response({actor,orders,notifications,needsResponse,mailConfigured:mailer.configured});
   }

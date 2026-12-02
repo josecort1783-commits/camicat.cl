@@ -55,10 +55,18 @@ test('checkout charges only the confirmed DB total, commits once and decrements 
   const req=data=>new Request('https://www.camicat.cl/api/checkout-pay',{method:'POST',headers:{Origin:'https://www.camicat.cl'},body:JSON.stringify(data)});
   const first=await handler.start(req({token,accepted:true,amount:50}));assert.equal(first.status,200);const init=await first.json();assert.equal(creates,1);
   const repeated=await handler.start(req({token,accepted:true}));assert.equal(repeated.status,409);assert.equal((await repeated.json()).code,'restart_available');assert.equal(creates,1);
-  const {paymentCookie}=await import('../server/customer-payment.mjs');
-  const before=await handler.status(new Request('https://www.camicat.cl/api/checkout-status',{headers:{Cookie:paymentCookie(init.reference,key).split(';')[0]}}));
+  const initialCookie=first.headers.get('set-cookie');
+  assert.match(initialCookie,/HttpOnly; SameSite=Lax/);
+  const before=await handler.status(new Request('https://www.camicat.cl/api/checkout-status',{headers:{Cookie:initialCookie.split(';')[0]}}));
   const pending=await before.json();assert.equal(pending.paymentUrl,'/pagar.html#'+token);assert.equal(pending.trackingUrl,null);assert.equal(pending.canPay,true);
-  const callback=()=>new Request('https://www.camicat.cl/api/checkout-return?order='+init.reference+'&token_ws='+init.token);
+  const root='https://www.camicat.cl/api/checkout-return?order='+init.reference;
+  for(const suffix of ['', '&token_ws='+init.token+'&TBK_TOKEN='+init.token]){
+   const incomplete=await handler.finish(new Request(root+suffix));assert.equal(incomplete.status,303);
+   assert.match(incomplete.headers.get('location'),/resultado=pendiente/);
+   assert.equal(incomplete.headers.get('set-cookie'),null);assert.match(incomplete.headers.get('cache-control'),/no-store/);
+   assert.equal(commits,0);
+  }
+  const callback=()=>new Request(root+'&token_ws='+init.token);
   const done=await handler.finish(callback());assert.equal(done.status,303);assert.equal(done.headers.get('location'),'https://www.camicat.cl/pagar.html');assert.match(done.headers.get('set-cookie'),/HttpOnly/);
   await handler.finish(callback());assert.equal(commits,1);
   const row=(await db.query('select payment_status from camicat_orders where id=$1',[order.id])).rows[0];assert.equal(row.payment_status,'paid');
@@ -135,4 +143,62 @@ test('the payment page only adds the tracking step, code and link after approval
   assert.equal(d.querySelector('#paymentTrack').hidden,false);
   assert.match(d.querySelector('#paymentProof').textContent,/Código de seguimientoCAM-DEMO/);
  }finally{dom.window.close();}
+});
+
+test('real checkout ledger, outbox and renderer deliver two test receipts with no tab and recover a temporary mail failure',async()=>{
+ const db=await database();
+ try{
+  const {createCustomerPayments}=await import('../server/customer-payment.mjs');
+  const {createMailer}=await import('../supabase/functions/camicat-orders/notifications.mjs');
+  const product=await setProduct(db),{token,order}=await receive(db,38,product);
+  await db.query('update camicat_order_notifications set state=$1 where order_id=$2',['sent',order.id]);
+  const accepted=new Map(),seen=new Map();let denyOwner=true,provider,commits=0;
+  const outbox=async(table,query,{method,body}={})=>{
+   if(table==='rpc/camicat_claim_notifications')return (await db.query('select * from camicat_claim_notifications($1)',[body.p])).rows;
+   assert.equal(table,'camicat_order_notifications');
+   const p=new URLSearchParams(query);
+   if(method==='PATCH'){
+    const entries=Object.entries(body);
+    const set=entries.map(([k],i)=>k+'=$'+(i+3)).join(',');
+    return (await db.query(`update camicat_order_notifications set ${set} where id=$1 and lease_id=$2 and state='sending' returning *`,[p.get('id').slice(3),p.get('lease_id').slice(3),...entries.map(x=>x[1])])).rows;
+   }
+   const fields=p.get('select');assert.match(fields,/^(tracking_token|state)$/);
+   return (await db.query(`select ${fields} from camicat_order_notifications where order_id=$1 and kind=$2 limit 1`,[p.get('order_id').slice(3),p.get('kind').slice(3)])).rows;
+  };
+  const mailer=createMailer({db:outbox,rpc:async()=>{},origin:'https://www.camicat.cl',key:'fixture',from:'CamiCat <shop@example.invalid>',ownerRecipients:['owner@example.invalid'],fetchMail:async(_,p)=>{
+   const id=p.headers['Idempotency-Key'],body=JSON.parse(p.body);
+   if(seen.has(id))assert.deepEqual(body,seen.get(id));else seen.set(id,body);
+   if(body.to.includes('owner@example.invalid')&&denyOwner)return new Response(null,{status:503});
+   accepted.set(id,body);return Response.json({id:'receipt-'+accepted.size});
+  }});
+  const fetcher=async(url,p)=>{
+   const body=p.body&&JSON.parse(p.body);
+   if(url.includes('/rpc/camicat_checkout_order'))try{return Response.json(await rpc(db,body.p,body.secret));}catch(e){return Response.json({message:e.message},{status:409});}
+   if(url.includes('/functions/v1/')){assert.equal(body.action,'payment-notify');return Response.json({emailStatus:await mailer.dispatch(order.id)});}
+   if(p.method==='POST'){
+    provider={buy_order:body.buy_order,session_id:body.session_id,amount:body.amount,status:'INITIALIZED',response_code:null};
+    return Response.json({url:'https://webpay3g.transbank.cl/webpayserver/initTransaction',token:'b'.repeat(64)});
+   }
+   if(p.method==='PUT'){commits++;provider={...provider,status:'AUTHORIZED',response_code:0,authorization_code:'FIXTURE'};}
+   return Response.json(provider);
+  };
+  const h=createCustomerPayments({fetcher,env:{CAMICAT_CHECKOUT_LEDGER_KEY:key,CAMICAT_WEBPAY_PROD_API_KEY:'fixture-api-key',CAMICAT_WEBPAY_PROD_COMMERCE_CODE:'597000000000'}});
+  const init=await h.start(new Request('https://www.camicat.cl/api/checkout-pay',{method:'POST',headers:{Origin:'https://www.camicat.cl'},body:JSON.stringify({accepted:true,token})}));
+  const p=await init.json(),callback=()=>new Request('https://www.camicat.cl/api/checkout-return?order='+p.reference+'&token_ws='+p.token);
+  await h.finish(callback());await h.finish(callback());assert.equal(commits,1);
+  const read=async()=> (await db.query("select payment_status, public_number from camicat_orders where id=$1",[order.id])).rows[0];
+  const notices=async()=> (await db.query("select kind,state from camicat_order_notifications where order_id=$1 and kind in ('customer_paid','owner_paid') order by kind",[order.id])).rows;
+  assert.deepEqual(await read(),{payment_status:'paid',public_number:order.public_number});
+  assert.deepEqual(await notices(),[{kind:'customer_paid',state:'sent'},{kind:'owner_paid',state:'failed'}]);
+  assert.equal(accepted.size,1);
+  const [customer]=accepted.values();assert.deepEqual(customer.to,['cliente38@example.invalid']);
+  assert.match(customer.text,new RegExp(order.public_number));assert.match(customer.text,new RegExp('/pedidos.html#'+token));
+  // The scheduled worker retries, without another page request, payment callback or charge.
+  denyOwner=false;await db.query("update camicat_order_notifications set retry_after=now() where state='failed' and order_id=$1",[order.id]);
+  await mailer.dispatch(order.id);await mailer.dispatch(order.id);
+  assert.equal(accepted.size,2);assert.equal(seen.size,2);
+  const owner=[...accepted.values()].find(x=>x.to.includes('owner@example.invalid'));
+  assert.match(owner.text,new RegExp('/admin\\?pedido='+order.public_number+'#pedidos'));assert.equal(owner.text.includes(token),false);
+  assert.deepEqual(await notices(),[{kind:'customer_paid',state:'sent'},{kind:'owner_paid',state:'sent'}]);
+ }finally{await db.close();}
 });

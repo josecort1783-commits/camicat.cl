@@ -2,7 +2,9 @@ export function createOrders(client){
  const A=window.CamicatOrders;
  if(!A)return {connect(){}};
  const $=x=>document.getElementById(x),{node}=A;
- let access=null,filter='pending',rows=[],generation=0,notifications=[],timer=null,polling=false;
+ const initialCode=new URLSearchParams(window.location.search).get('pedido')||'';
+ let focusCode=/^CAM-[0-9A-F]{16}$/.test(initialCode)?initialCode:'';
+ let access=null,filter=focusCode?'all':'pending',rows=[],generation=0,notifications=[],timer=null,polling=false;
  const stages={recibido:['cotizado','confirmado','cancelado'],cotizado:['confirmado','cancelado'],confirmado:['preparando','cancelado'],preparando:['listo','enviado','cancelado'],listo:['entregado','enviado','cancelado'],enviado:['entregado']};
  async function run(action,p){
   const {data}=await client.auth.getSession();
@@ -13,7 +15,7 @@ export function createOrders(client){
   const count=Number(d.needsResponse)||0,b=$('staffOrderNotice');
   b.hidden=!count;b.querySelector('span').textContent=count===1?'Tienes una solicitud que requiere respuesta.':'Tienes '+count+' solicitudes que requieren respuesta.';
   $('staffOrderCount').textContent=count?' ('+count+')':'';
-  $('staffMailStatus').textContent=d.mailConfigured?'Correos activos · los avisos pendientes se reintentan al revisar el panel.':'Correos pendientes de configuración. Revisa esta bandeja para gestionar las solicitudes.';
+  $('staffMailStatus').textContent=d.mailConfigured?'Envío configurado · revisa el estado de cada aviso.':'Correos pendientes de configuración. Revisa esta bandeja para gestionar las solicitudes.';
  }
  async function poll(){if(!access||polling||document.visibilityState==='hidden')return;const g=generation;polling=true;
   try{const d=await run('staff-alerts');if(access&&g===generation)alertSummary(d);}catch{/* Keep editing; the refresh button can report errors. */}finally{polling=false;}
@@ -21,13 +23,16 @@ export function createOrders(client){
  function label(text,element){const l=node('label',text);l.append(element);return l;}
  function render(){
   const shown=rows.filter(o=>filter==='all'||(filter==='pending'&&['recibido','cotizado'].includes(o.status))||(filter==='work'&&['confirmado','preparando','listo','enviado'].includes(o.status)));
+  const focused=focusCode&&shown.find(o=>o.public_number===focusCode);
+  if(focused)shown.unshift(...shown.splice(shown.indexOf(focused),1));
   $('staffOrdersList').replaceChildren(...shown.map(card));
+  for(const b of document.querySelectorAll('[data-order-filter]'))b.setAttribute('aria-pressed',String(b.dataset.orderFilter===filter));
   if(!shown.length)$('staffOrdersList').append(node('p','No hay solicitudes en esta vista.'));
  }
  function card(o){
-  const item=node('details'),dl=node('dl');item.className='order-item';
+  const item=node('details'),dl=node('dl');item.className='order-item';item.open=o.public_number===focusCode;
   item.append(node('summary',o.public_number+' · '+(A.states[o.status]||o.status)),dl);
-  const pairs=[['Tipo',o.kind==='catalogo'?'Catálogo':'Joya personalizada'],['Cliente',o.customer_name],['Correo del cliente',o.customer_email],['Teléfono',o.customer_phone],['Dirección',[o.shipping_address?.street,o.shipping_address?.apartment].filter(Boolean).join(', ')],['Pago',o.payment_status==='paid'?'Pagado con Webpay':o.payment_status==='pending'?'Pago iniciado · pendiente de aprobación':'Pendiente de pago'],['Recibido',A.date(o.created_at)],['Entrega',o.delivery==='retiro'?'Retiro en Requínoa':o.delivery==='envio'?[o.commune,o.region].filter(Boolean).join(', '):'Por definir'],['Selección',o.items.map(x=>x.quantity+' × '+x.name).join(' · ')],['Solicitud',o.note],['Subtotal referencial',o.estimate===null?'':A.money(o.estimate)],['Total acordado',o.total===null?'':A.money(o.total)],['Correo',o.mail_status==='sent'?'Enviado':o.mail_status==='failed'?'Falló el envío':'No confirmado'],['Último aviso',o.next_step],['Seguimiento',o.tracking]];
+  const pairs=[['Tipo',o.kind==='catalogo'?'Catálogo':'Joya personalizada'],['Cliente',o.customer_name],['Correo del cliente',o.customer_email],['Teléfono',o.customer_phone],['Dirección',[o.shipping_address?.street,o.shipping_address?.apartment].filter(Boolean).join(', ')],['Pago',o.payment_status==='paid'?'Pagado con Webpay':o.payment_status==='pending'?'Pago iniciado · pendiente de aprobación':'Pendiente de pago'],['Recibido',A.date(o.created_at)],['Entrega',o.delivery==='retiro'?'Retiro en Requínoa':o.delivery==='envio'?[o.commune,o.region].filter(Boolean).join(', '):'Por definir'],['Selección',o.items.map(x=>x.quantity+' × '+[x.name,x.groupName,x.colorName].filter(Boolean).join(' / ')).join(' · ')],['Solicitud',o.note],['Subtotal referencial',o.estimate===null?'':A.money(o.estimate)],['Total acordado',o.total===null?'':A.money(o.total)],['Correo',o.mail_status==='sent'?'Aceptado por el servicio de correo':o.mail_status==='failed'?'Falló el envío':'No confirmado'],['Último aviso',o.next_step],['Seguimiento',o.tracking]];
   for(const [k,v] of pairs)if(v)dl.append(node('dt',k),node('dd',v));
   const notes=notifications.filter(n=>n.order_id===o.id);
   if(notes.length){
@@ -64,7 +69,7 @@ export function createOrders(client){
   return item;
  }
  async function load(){if(!access)return;const v=++generation;$('staffOrdersStatus').textContent='Cargando solicitudes…';
-  try{const d=await run('staff-list');if(v!==generation)return;rows=d.orders;notifications=d.notifications||[];alertSummary(d);render();$('staffOrdersStatus').textContent=rows.length?rows.length+' solicitudes recientes.':'Todavía no hay solicitudes.';$('staffAuditNav').hidden=!d.actor.audit;$('staffAudit').hidden=!d.actor.audit;}
+  try{const d=await run('staff-list',focusCode?{orderCode:focusCode}:undefined);if(v!==generation)return;rows=d.orders;notifications=d.notifications||[];alertSummary(d);render();$('staffOrdersStatus').textContent=focusCode&&!rows.some(o=>o.public_number===focusCode)?'No encontramos el pedido '+focusCode+'.':rows.length?rows.length+' solicitudes recientes.':'Todavía no hay solicitudes.';$('staffAuditNav').hidden=!d.actor.audit;$('staffAudit').hidden=!d.actor.audit;}
   catch(e){if(v===generation)$('staffOrdersStatus').textContent=e.message;}
  }
  async function audit(){if(!access)return;const v=generation;$('staffAuditStatus').textContent='Cargando movimientos…';
@@ -74,7 +79,7 @@ export function createOrders(client){
   }catch(e){if(v===generation)$('staffAuditStatus').textContent=e.message;}
  }
  $('refreshStaffOrders').onclick=load;$('refreshStaffAudit').onclick=audit;
- for(const b of document.querySelectorAll('[data-order-filter]'))b.onclick=()=>{filter=b.dataset.orderFilter;for(const x of document.querySelectorAll('[data-order-filter]'))x.setAttribute('aria-pressed',String(x===b));render();};
+ for(const b of document.querySelectorAll('[data-order-filter]'))b.onclick=()=>{focusCode='';filter=b.dataset.orderFilter;for(const x of document.querySelectorAll('[data-order-filter]'))x.setAttribute('aria-pressed',String(x===b));render();};
  $('staffOrderNotice').querySelector('a').onclick=()=>void load();
  return {connect(user){access=user;clearInterval(timer);timer=null;if(user){void load();timer=setInterval(poll,60000);return;}++generation;rows=[];notifications=[];$('staffOrderNotice').hidden=true;$('staffOrderCount').textContent='';$('staffMailStatus').textContent='';$('staffOrdersList').replaceChildren();$('staffAuditList').replaceChildren();$('staffAudit').hidden=true;$('staffAuditNav').hidden=true;}};
 }

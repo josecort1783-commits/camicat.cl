@@ -75,6 +75,9 @@ export function createCustomerPayments({fetcher=fetch,env=process.env,now=()=>Da
     const ref=paymentCookieRef(req,key,now());if(!ref)return result({error:'Abre el enlace privado de tu pedido para continuar.'},401);
     // Signed browser receipt can look up only its bound reference, never a caller-selected order.
     bundle=await ledger({operation:'receipt',reference:ref});
+    // A retry may have changed the gateway attempt, not the order. Use the
+    // order's stored capability from the verified receipt, never a caller ID.
+    if(cap.test(bundle.trackingToken||''))bundle=await ledger({operation:'status',hash:hash(bundle.trackingToken)});
    }
    bundle=await reconcile(bundle);
    if(bundle.order.payment_status==='paid')await notify(bundle);
@@ -112,7 +115,7 @@ export function createCustomerPayments({fetcher=fetch,env=process.env,now=()=>Da
    if(!cap.test(created.token)||!validPaymentCheckout(created.url))throw Error('invalid_gateway');
    b=await ledger({operation:'attach',reference:owned.buy_order,token:created.token});
    if(b.attempt?.state!=='open'||b.attempt.token!==created.token)throw Error('attach_failed');
-   return result({url:checkout,token:b.attempt.token,reference:b.attempt.buy_order});
+   return result({url:checkout,token:b.attempt.token,reference:b.attempt.buy_order},200,{'Set-Cookie':paymentCookie(b.attempt.buy_order,key,now())});
   }catch(e){if(owned)try{await ledger({operation:'release',reference:owned.buy_order});}catch{}return failure(e);}
  }
  async function finish(req){
@@ -123,7 +126,7 @@ export function createCustomerPayments({fetcher=fetch,env=process.env,now=()=>Da
   try{
    const raw=req.method==='POST'?await req.text():'';if(raw.length>4096||u.search.length>1024)return result({error:'Retorno inválido.'},400);const p=req.method==='POST'?new URLSearchParams(raw):u.searchParams;
    const tokens=p.getAll('token_ws').concat(p.getAll('TBK_TOKEN'));
-   if(tokens.length!==1||!cap.test(tokens[0]))return Response.redirect(STORE_URL+'/pagar.html?resultado=pendiente',303);
+   if(tokens.length!==1||!cap.test(tokens[0]))return new Response(null,{status:303,headers:{...headers,Location:STORE_URL+'/pagar.html?resultado=pendiente'}});
    b=await ledger({operation:'lookup',reference:ref,token:tokens[0]});
    if(['open','verifying','review'].includes(b.attempt?.state)){
     let remote=await provider('GET',tokens[0]);if(!paymentMatches(remote,b.attempt))throw Error('payment_mismatch');
