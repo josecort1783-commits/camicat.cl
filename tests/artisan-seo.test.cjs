@@ -66,3 +66,17 @@ test('el CSS consolidado conserva el orden y el contenido de cada fuente, inclui
   assert.ok(fs.existsSync(path.resolve(publicRoot,url.replace(/^\//,''))),url);
  }
 });
+test('guía y pie reflejan el despacho local y no muestran avisos de una tienda de prueba',()=>{
+ const d=documentFor('index.html');
+ assert.match(d.querySelector('#guia').textContent,/Rancagua y Machalí el despacho cuesta \$4\.000/);
+ assert.match(d.querySelector('footer').textContent,/Rancagua y Machalí: despacho por \$4\.000/);
+ assert.doesNotMatch(d.body.textContent,/ventas online aún no están activas/);
+});
+test('la ruta del panel con barra final redirige al acceso protegido',()=>{
+ const config=JSON.parse(fs.readFileSync(path.join(root,'vercel.json'),'utf8'));
+ assert.deepEqual(config.redirects.find(rule=>rule.source==='/admin/'),{source:'/admin/',destination:'/admin',permanent:true});
+ const headers=Object.fromEntries(config.headers.find(rule=>rule.source==='/admin/:path*').headers.map(x=>[x.key,x.value]));
+ assert.equal(headers['Cache-Control'],'private, no-store');
+ assert.equal(headers['X-Robots-Tag'],'noindex, nofollow');
+ assert.match(headers['Content-Security-Policy'],/frame-ancestors 'none'/);
+});

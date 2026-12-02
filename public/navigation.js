@@ -3,6 +3,12 @@ const prefersReducedMotion=()=>typeof window.matchMedia==='function'&&window.mat
 const filterPanel=$('#filterPanel');
 function updateFilterStatus(){const parts=[];if(availableOnly)parts.push('Solo disponibles');if(Number.isFinite(maxPrice))parts.push(`Hasta ${money(maxPrice)}`);$('#filterStatus').textContent=parts.length?parts.join(' · '):'Disponibilidad y precio';filterPanel.classList.toggle('has-filters',parts.length>0);}
 window.addEventListener('camicat:catalog-render',updateFilterStatus);
+$('#catalogReturnFilters')?.addEventListener('click',()=>{
+ const controls=$('#coleccion .shop-sidebar'),summary=filterPanel.querySelector('summary');
+ controls?.scrollIntoView({block:'start',behavior:'instant'});
+ summary?.focus({preventScroll:true});
+});
+
 $$('.guide-accordion details').forEach(item=>item.addEventListener('toggle',()=>{if(!item.open)return;$$('.guide-accordion details').forEach(other=>{if(other!==item)other.open=false;});}));
 // Keep the two progress indicators in one scroll task. Only remeasure the
 // document when its dimensions change, never for each finger movement.

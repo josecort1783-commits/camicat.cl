@@ -17,7 +17,6 @@
 .compare-toggle:focus-visible, .companion-text:focus-visible, .companion-primary:focus-visible,
 #compareSelection button:focus-visible, .recent-piece:focus-visible, #shareUrl:focus-visible { outline:2px solid #345540; outline-offset:3px }
 .compare-tray {
-  position:sticky; top:84px; z-index:8;
   display:grid; grid-template-columns:minmax(155px,.8fr) minmax(0,1.5fr) auto; align-items:center; gap:12px;
   margin:0 0 22px; padding:12px 15px;
   color:#263e30; background:#f0f2e7; border:1px solid #a8b7a1; border-radius:12px 4px 12px 4px;
@@ -87,7 +86,7 @@
  .recent-piece svg { display:none }
 }
 @media (max-width:580px) {
- .compare-tray { position:sticky; top:76px; grid-template-columns:minmax(0,1fr) auto; column-gap:4px; padding:4px 7px }
+ .compare-tray { grid-template-columns:minmax(0,1fr) auto; column-gap:4px; padding:4px 7px }
  .compare-tray h3 { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
  .compare-tray p { margin:0; font-size:.7rem }
  .compare-actions { gap:1px }

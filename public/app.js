@@ -91,6 +91,8 @@ function resetCatalogFilters(){
  filter='Todos';search='';maxPrice=Infinity;availableOnly=false;$('#search').value='';$('#availableOnly').checked=false;renderProducts();
 }
 function renderProducts(){
+ const hasPublishedPrice=products.some(p=>p.price>0&&quantityLimit(p)>0);
+ $$('[data-sale-promotion]').forEach(el=>{el.hidden=!hasPublishedPrice;});
  const query=JSON.stringify([filter,search,sort,maxPrice,availableOnly]);
  if(query!==lastCatalogQuery){catalogLimit=CATALOG_BATCH;lastCatalogQuery=query;}
  const words=normalizeCatalogText(search).trim().split(/\s+/).filter(Boolean);

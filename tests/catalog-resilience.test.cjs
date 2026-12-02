@@ -7,8 +7,8 @@ const src=f=>readFileSync('public/'+f,'utf8');
 const key='camicat-prototype-v1';
 const snap=key+'-catalog-snapshot-v1';
 const tick=()=>new Promise(setImmediate);
-function fixture(){
- const dom=new JSDOM(src('index.html'),{url:'https://www.camicat.cl/',runScripts:'outside-only'});
+function fixture(url='https://www.camicat.cl/'){
+ const dom=new JSDOM(src('index.html'),{url,runScripts:'outside-only'});
  const {window:w}=dom;const d=w.document;
  w.structuredClone=structuredClone;
  w.matchMedia=()=>({matches:true,addEventListener(){}});
@@ -69,5 +69,32 @@ test('a connection recovery during a pending request retries once after it settl
   failFirst(Error('initial request lost'));await tick();
   assert.equal(attempts,2);
   assert.equal(d.documentElement.dataset.catalogSource,'supabase');
+ }finally{dom.window.close();}
+});
+
+test('a shared link waits for a live catalog and explains when a piece has been retired',async()=>{
+ const {dom,w,$,load,rows}=fixture('https://www.camicat.cl/?pieza=taller-publicacion-retirada#coleccion');
+ try{
+  let resolve;
+  w.fetch=()=>new Promise(r=>{resolve=r});
+  load('app.js');load('catalog-companion.js');load('cloud-catalog.js');
+  assert.equal($('#toast').textContent,'');
+  assert.match(w.location.search,/taller-publicacion-retirada/);
+  resolve({ok:true,json:async()=>[{revision:10,products:rows}]});await tick();
+  assert.equal($('#productDialog').open,false);
+  assert.match($('#toast').textContent,/ya no aparece en el catálogo/);
+  assert.equal(w.location.search,'');assert.equal(w.location.hash,'#coleccion');
+ }finally{dom.window.close();}
+});
+
+test('the welcome promotion does not display for quote-only inventory, but returns when a price is published',async()=>{
+ const {dom,w,d,load,rows}=fixture();
+ try{
+  w.fetch=async()=>({ok:true,json:async()=>[{revision:11,products:[{...rows[0],price:12000,stock:3}]}]});
+  load('app.js');
+  const offers=[...d.querySelectorAll('[data-sale-promotion]')];
+  assert.equal(offers.length,2);assert.ok(offers.every(x=>x.hidden));
+  load('cloud-catalog.js');await tick();
+  assert.ok(offers.every(x=>!x.hidden));
  }finally{dom.window.close();}
 });

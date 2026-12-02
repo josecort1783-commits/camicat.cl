@@ -58,9 +58,6 @@
  .atelier-photo-tools button:hover {filter:brightness(.96)}
  :root[data-jewel-scene] body .atelier-hero-actions>.button:hover {transform:translateY(-2px)}
 }
-@media(min-width:1000px) {
- :root[data-jewel-scene] body #coleccion .shop-sidebar {position:sticky;top:108px;align-self:start}
-}
 @media(max-width:760px) {
  :root[data-jewel-scene] body header {display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;height:auto;min-height:0}
  :root[data-jewel-scene] body header .brand {flex:0 0 116px;margin:0}

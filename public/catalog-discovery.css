@@ -53,3 +53,17 @@
 .catalog-variant-photo-change { animation: catalog-variant-reveal .26s ease-out both; }
 @keyframes catalog-variant-reveal { from { opacity: .55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .catalog-variant-photo-change { animation: none; } }
+
+/* Keep navigation to filters in the document flow with the results. */
+#coleccion .catalog-end-actions {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 4px 16px; margin-top: 20px;
+}
+#coleccion .catalog-end-actions #catalogMore { margin: 0; }
+#coleccion .catalog-return-filters {
+  min-height: 44px; padding: 5px 8px; color: var(--collection-ink); background: transparent;
+  text-decoration: underline; text-underline-offset: .25em; font-weight: 600;
+}
+
+/* Quote-only catalogues must not advertise an immediately usable coupon. */
+[data-sale-promotion][hidden] { display: none !important; }

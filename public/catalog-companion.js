@@ -103,7 +103,17 @@
   });
  }
  function tryDeepLink(){
-  if(!deepPending||!find(deepPending)||document.querySelector('dialog[open]'))return;
+  if(!deepPending||document.querySelector('dialog[open]'))return;
+  if(!find(deepPending)){
+   // The seed or a saved snapshot may not contain a link to a newer piece.
+   if(document.documentElement.dataset.catalogSource!=='supabase')return;
+   deepPending=null;
+   const url=new URL(window.location.href);
+   url.searchParams.delete('pieza');
+   history.replaceState(history.state,'',url);
+   toast('Esta pieza ya no aparece en el catálogo. Puedes seguir explorando la colección.');
+   return;
+  }
   const id=deepPending;deepPending=null;deepOpened=true;
   showProduct(id);
  }

@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 test('mobile scroll shares one frame for both progress indicators without per-scroll layout reads',()=>{
- const nodes=new Map(),make=()=>({hidden:true,textContent:'',classList:{toggle(){}},style:{},focus(){}});
+ const nodes=new Map(),make=()=>({hidden:true,textContent:'',classList:{toggle(){}},style:{},focus(){},addEventListener(){}});
  const get=k=>{if(!nodes.has(k))nodes.set(k,make());return nodes.get(k);};
  const ambient=get('.ambient-canvas');let writes=0;
  ambient.style={setProperty(){writes++;},getPropertyValue(){return '';},removeProperty(){}};
