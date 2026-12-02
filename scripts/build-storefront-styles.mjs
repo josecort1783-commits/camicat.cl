@@ -4,6 +4,11 @@ import {resolve,dirname} from 'node:path';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const publicRoot=resolve(root,'public');
 const sources=JSON.parse(await readFile(resolve(root,'scripts/storefront-styles.json'),'utf8'));
+// Fail the build before publishing if any payment entrypoint or dependency is missing.
+for(const route of ['checkout-pay','checkout-status','checkout-return']){
+ const entry=await import('../api/'+route+'.mjs');
+ if(typeof entry.default?.fetch!=='function')throw Error('Invalid payment entrypoint: '+route);
+}
 const chunks=[];
 for(const href of sources){
  const name=href.split('?')[0].replace(/^\//,'');
