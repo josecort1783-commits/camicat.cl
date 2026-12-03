@@ -32,7 +32,13 @@ function canAdd(id){
  if((cart[id]||0)>=limit){toast(limit===1?'Ya tienes la única unidad disponible.':`Ya tienes el máximo de ${limit} unidades de esta pieza.`);return false;}
  return true;
 }
-function add(id){if(!canAdd(id))return false;const p=products.find(p=>p.id===id);cart[id]=(cart[id]||0)+1;persistCart();window.CamicatMeasurement?.product('cart_add',p.id,p.productType==='Anillos'?'Anillos':p.category);toast(`${p.name} se agregó a tu selección${p.price===0?' para cotizar':''}`);return true;}
+function add(id,quantity=1){
+ const p=products.find(p=>p.id===id),remaining=quantityLimit(p)-(cart[id]||0);
+ if(!Number.isSafeInteger(quantity)||quantity<1||!canAdd(id))return false;
+ if(quantity>remaining){toast('Revisa cuántas unidades quedan disponibles para tu selección.');return false;}
+ cart[id]=(cart[id]||0)+quantity;persistCart();window.CamicatMeasurement?.product('cart_add',p.id,p.productType==='Anillos'?'Anillos':p.category);
+ toast(`${quantity===1?p.name+' se agregó':quantity+' unidades se agregaron'} a tu selección${p.price===0?' para cotizar':''}`);return true;
+}
 const catalogCategory=p=>p.productType==='Anillos'?'Anillos':p.category;
 const normalizeCatalogText=value=>String(value).toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 // A visual family never replaces a sellable SKU: price, photo, cart and stock
@@ -243,6 +249,7 @@ function showProduct(id){
  const dialog=$('#productDialog'),key=variantKey(p),options=key?products.filter(v=>variantKey(v)===key):[];
  const family=options.length>1?key:id,title=options.length>1?variantLabel(p.groupName):p.name;
  const detail=$('#productDetail'),sameFamily=dialog.open&&detailFamily===family;
+ const previousQty=sameFamily&&detail.dataset.productId===id?Number($('#detailQuantity')?.textContent):1;
  detail.dataset.productId=id;
  const related=options.length>1?options:[p];
  const knownGallery=related.some(v=>detailPictures(v).length>1);
@@ -256,14 +263,25 @@ function showProduct(id){
    <div class="detail-copy">
     <span class="detail-category">${escapeHtml(catalogCategory(p))}</span>
     <h2 id="detailProductTitle">${escapeHtml(title)}</h2>
-    <p class="detail-price" aria-live="polite"></p>
+    <p class="detail-price" aria-live="polite"><span class="detail-price-value"></span><span class="detail-price-tag" hidden>Referencial</span></p>
     ${variantControls(p,options,'detail')}
     ${knownStone?`<p class="detail-stone"></p>`:options.length<2&&variantLabel(p.colorName)?`<p class="detail-stone">Color: ${escapeHtml(variantLabel(p.colorName))}</p>`:''}
     <p class="detail-stock" aria-live="polite"></p>
     <p class="detail-note" hidden></p>
     <p class="detail-known-facts" hidden></p>
-    <p class="detail-order-note"></p>
-    <button type="button" class="button full" id="detailAdd"></button>
+    <div class="detail-order-note"></div>
+    <div class="detail-purchase">
+     <div class="detail-quantity" role="group" aria-labelledby="detailQuantityLabel">
+      <span id="detailQuantityLabel">Cantidad</span>
+      <div class="detail-stepper">
+       <button type="button" id="detailQtyLess" aria-label="Quitar una unidad">−</button>
+       <output id="detailQuantity" aria-live="polite">1</output>
+       <button type="button" id="detailQtyMore" aria-label="Agregar una unidad">+</button>
+      </div>
+     </div>
+     <button type="button" class="button full" id="detailAdd"></button>
+     <p class="detail-quantity-note" hidden></p>
+    </div>
     <div class="detail-links"><a id="detailContact" href="" target="_blank" rel="noopener">Consultar por WhatsApp</a><div class="detail-share-slot"></div></div>
    </div>
   </div>`;
@@ -272,15 +290,17 @@ function showProduct(id){
  const contact=new URL($('#camicatContactWhatsApp').href);
  contact.searchParams.set('text',`Hola, CamiCat. Me interesa ${p.name} (referencia ${p.id}). ¿Me pueden orientar? Gracias.`);
  $('#detailContact').href=contact.href;
- const available=quantityLimit(p)>0,sold=!p.available||p.stock===0;
+ const limit=quantityLimit(p),sold=!limit;
  const stock=$('#productDetail .detail-stock');
- stock.textContent=sold?'Agotado':Number.isInteger(p.stock)?(p.stock===1?'Última unidad':p.stock+' unidades disponibles'):sharesQuotePhoto(p,related)?'Disponibilidad por confirmar':'Disponible';
+ stock.textContent=sold?'Agotado':document.documentElement.dataset.catalogSource==='snapshot'?'Confirma disponibilidad con el taller':Number.isInteger(p.stock)?(p.stock===1?'Última unidad':p.stock+' unidades disponibles'):sharesQuotePhoto(p,related)?'Disponibilidad por confirmar':'Disponible';
  stock.dataset.available=String(!sold);
  const stone=detail.querySelector('.detail-stone');
  if(knownStone&&stone){const name=variantLabel(p.stoneName);stone.textContent=name?'Piedra: '+name:'';}
  const {material,dimensions,care,delivery}=productFacts(p),facts=detail.querySelector('.detail-known-facts');
  const details=[material&&'Material: '+material,dimensions&&'Medida: '+dimensions,care&&'Cuidados: '+care].filter(Boolean);
- detail.querySelector('.detail-order-note').textContent=delivery?'Entrega: '+delivery:'Retiro gratis en Requínoa · Rancagua y Machalí $4.000 · otras comunas a confirmar.';
+ const shipping=detail.querySelector('.detail-order-note');
+ if(delivery)shipping.textContent='Entrega: '+delivery;
+ else shipping.innerHTML='<span><b>Retiro gratis</b> en Requínoa</span><span><b>Despacho $4.000</b> en Rancagua y Machalí · otras comunas a confirmar</span>';
  facts.textContent=details.join(' · ');facts.hidden=!details.length;
  const note=detail.querySelector('.detail-note');
  const description=p.description.trim();
@@ -288,11 +308,24 @@ function showProduct(id){
  note.textContent=hasDescription?(description.length>160?description.slice(0,157).trimEnd()+'…':description):'';
  note.hidden=!hasDescription;
  const reference=Number.isInteger(p.referencePrice)&&p.referencePrice>0&&p.referencePrice<=99999999?p.referencePrice:0;
- $('#productDetail .detail-price').textContent=p.price>0?money(p.price):reference?money(reference)+' referencial':'Precio por confirmar';
- const addButton=$('#detailAdd');
- addButton.disabled=!available;
+ detail.querySelector('.detail-price-value').textContent=p.price>0?money(p.price):reference?money(reference):'Precio por confirmar';
+ detail.querySelector('.detail-price-tag').hidden=!(p.price===0&&reference);
+ const addButton=$('#detailAdd'),less=$('#detailQtyLess'),more=$('#detailQtyMore'),qty=$('#detailQuantity'),quantityNote=detail.querySelector('.detail-quantity-note');
+ const remaining=Math.max(0,limit-(cart[id]||0));
+ let quantity=remaining?Math.min(remaining,Math.max(1,previousQty||1)):0;
+ const syncQuantity=()=>{
+  qty.value=String(quantity);
+  less.disabled=quantity<=1;more.disabled=quantity>=remaining;
+ };
+ syncQuantity();
+ less.onclick=()=>{if(quantity>1){quantity--;syncQuantity();}};
+ more.onclick=()=>{if(quantity<remaining){quantity++;syncQuantity();}};
+ detail.querySelector('.detail-quantity').hidden=sold;
+ quantityNote.hidden=sold||remaining>0;
+ quantityNote.textContent=remaining?'':'Ya tienes el máximo de esta pieza en tu selección.';
+ addButton.disabled=sold||remaining===0;
  addButton.textContent=sold?'Agotado':p.price===0?'Añadir a cotización':'Agregar al carrito';
- addButton.onclick=()=>{if(!add(id))return;dialog.close();openDialog('#cartDialog');};
+ addButton.onclick=()=>{if(!add(id,quantity))return;dialog.close();openDialog('#cartDialog');};
  const caption=detail.querySelector('.catalog-variant-caption strong');
  if(caption)caption.textContent=variantLabel(p.colorName);
  detail.querySelectorAll('[data-detail-variant]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.detailVariant===id)));

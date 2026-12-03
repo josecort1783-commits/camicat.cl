@@ -177,3 +177,12 @@ test('new design routes do not depend on SKU order or availability; unknown remo
  const none=await renderSeo(design,()=>[]);
  assert.equal(none.status,404);
 });
+
+test('public product detail reports the configured stock even when the price stays referential',async()=>{
+ const {body}=await renderSeo('/pieza/aro-azul',()=>[{...base,stock:2}]);
+ assert.match(body,/2 unidades disponibles/);
+ assert.match(body,/referencial/);
+ assert.doesNotMatch(body,/"offers"/);
+ const sold=await renderSeo('/pieza/aro-azul',()=>[{...base,stock:0}]);
+ assert.match(sold.body,/Pieza no disponible por ahora/);
+});

@@ -68,3 +68,38 @@ test('product dialog changes real photo and SKU without reopening; color search 
   assert.equal(d.querySelector('#products [data-add]').dataset.add,'taller-anillo-azul');
  }finally{dom.window.close();}
 });
+test('quantity picker adds exact units of the selected color, respects remaining stock and resets on color change',()=>{
+ const dom=storefront();try{
+  const d=dom.window.document;
+  const $=sel=>d.querySelector(sel);
+  $('[data-view="taller-anillo-rosado"]').click();
+  assert.equal($('.detail-stock').textContent,'5 unidades disponibles');
+  assert.equal($('#detailQtyLess').disabled,true);
+  for(let i=0;i<6;i++)$('#detailQtyMore').click();
+  assert.equal($('#detailQuantity').textContent,'5');
+  assert.equal($('#detailQtyMore').disabled,true);
+  $('#detailQtyLess').click();
+  assert.equal($('#detailQuantity').textContent,'4');
+  $('[data-detail-variant="taller-anillo-azul"]').click();
+  assert.equal($('#detailQuantity').textContent,'1');
+  assert.equal($('#detailQtyMore').disabled,true);
+  $('[data-detail-variant="taller-anillo-verde"]').click();
+  assert.equal($('.detail-quantity').hidden,true);
+  assert.equal($('#detailAdd').disabled,true);
+  $('[data-detail-variant="taller-anillo-rosado"]').click();
+  assert.equal($('#detailQuantity').textContent,'1');
+  $('#detailQtyMore').click();$('#detailQtyMore').click();
+  $('#detailAdd').click();
+  assert.equal($('[data-cart-quantity="taller-anillo-rosado"]').value,'3');
+  $('#cartDialog').close();
+  $('[data-view="taller-anillo-rosado"]').click();
+  for(let i=0;i<3;i++)$('#detailQtyMore').click();
+  assert.equal($('#detailQuantity').textContent,'2');
+  $('#detailAdd').click();
+  assert.equal($('[data-cart-quantity="taller-anillo-rosado"]').value,'5');
+  $('#cartDialog').close();
+  $('[data-view="taller-anillo-rosado"]').click();
+  assert.equal($('#detailAdd').disabled,true);
+  assert.match($('.detail-quantity-note').textContent,/máximo/);
+ }finally{dom.window.close();}
+});

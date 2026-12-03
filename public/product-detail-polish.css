@@ -1,0 +1,80 @@
+/* Product sheet: independent of the storefront's global layout. */
+#productDialog.product-dialog {
+  width: min(56rem, calc(100% - 32px)); max-width: none;
+  max-height: min(90dvh, 52rem); padding: 22px; border-radius: 24px;
+  overscroll-behavior: contain;
+}
+#productDialog.product-dialog > .close {
+  position: sticky; top: 0; right: auto; float: right; z-index: 3;
+  width: 44px; height: 44px; min-width: 44px; margin: 0 0 -44px;
+  display: grid; place-items: center; padding: 0; border-radius: 50%;
+}
+#productDialog .detail-compact.product-detail-layout {
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  align-items: center; column-gap: clamp(22px, 4vw, 52px);
+  padding: 0;
+}
+#productDialog .detail-compact .detail-media {min-width: 0; padding: 0;}
+#productDialog .detail-compact .detail-photo {
+  --vitrine-photo-height: clamp(320px, 60dvh, 500px);
+  background: color-mix(in srgb, var(--cream) 78%, #829581);
+  border-radius: 16px;
+}
+#productDialog .detail-compact .detail-copy {
+  padding: 35px 4px 5px 0; gap: 12px; min-width: 0; align-content: center;
+}
+#productDialog .detail-compact .detail-copy h2 {
+  margin: 0; font-size: clamp(1.82rem, 3.15vw, 2.48rem);
+  line-height: 1.13; letter-spacing: -.028em; text-wrap: balance;
+}
+#productDialog .detail-compact .detail-category {
+  font-size: .72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .15em;
+}
+#productDialog .detail-compact .detail-price {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px;
+  font-size: clamp(1.12rem, 2.5vw, 1.48rem);
+}
+#productDialog .detail-price-tag {
+  font-size: .73rem; font-weight: 600; color: inherit; letter-spacing: .01em;
+  border: 1px solid currentColor; border-radius: 99px; padding: 3px 8px;
+}
+#productDialog .detail-compact .detail-stock {
+  justify-self: start; display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 99px; font-weight: 650; font-size: .79rem;
+  background: #e1eddf; color: #294b34; opacity: 1;
+}
+#productDialog .detail-stock::before {content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor;}
+#productDialog .detail-stock[data-available="false"] {background: #f1e3dd; color: #704438;}
+#productDialog .detail-compact .detail-order-note {display: grid; gap: 3px; font-size: .8rem; line-height: 1.35;}
+#productDialog .detail-purchase {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  align-items: end; gap: 8px 10px; margin-block-start: 2px;
+}
+#productDialog .detail-quantity {display: grid; gap: 4px; font-weight: 650; font-size: .76rem;}
+#productDialog .detail-stepper {
+  display: grid; grid-template-columns: 44px minmax(28px, auto) 44px;
+  align-items: center; min-height: 48px; border: 1px solid #74857488; border-radius: 10px;
+  text-align: center; font-variant-numeric: tabular-nums;
+}
+#productDialog .detail-stepper button {
+  display: grid; place-items: center; width: 44px; min-height: 46px; padding: 0;
+  border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit;
+  font-size: 1.15rem; cursor: pointer; touch-action: manipulation;
+}
+#productDialog .detail-stepper button:disabled {opacity: .37; cursor: default;}
+#productDialog .detail-stepper button:focus-visible {outline: 2px solid currentColor; outline-offset: -3px;}
+#productDialog .detail-stepper output {min-width: 24px; font-size: .9rem;}
+#productDialog .detail-compact #detailAdd {width: 100%; margin: 0; padding: 8px; border-radius: 10px; line-height: 1.15;}
+#productDialog .detail-quantity[hidden] + #detailAdd {grid-column: 1 / -1;}
+#productDialog .detail-quantity-note {grid-column: 1 / -1; margin: 0; font-size: .78rem; line-height: 1.35;}
+#productDialog .detail-compact .detail-links {gap: 0 16px;}
+#productDialog .detail-compact .detail-links :is(a,button) {font-weight: 600;}
+#productDialog :is(.detail-price-tag,.detail-quantity,.detail-quantity-note)[hidden] {display: none;}
+@media (max-width: 660px) {
+  #productDialog.product-dialog {width: calc(100% - 16px); max-height: 93dvh; padding: 12px; border-radius: 18px;}
+  #productDialog .detail-compact.product-detail-layout {grid-template-columns: minmax(0,1fr); row-gap: 14px;}
+  #productDialog .detail-compact .detail-photo {--vitrine-photo-height: clamp(192px, 36dvh, 300px); border-radius: 12px;}
+  #productDialog .detail-compact .detail-copy {padding: 0 3px 4px; gap: 8px;}
+  #productDialog .detail-compact .detail-copy h2 {font-size: clamp(1.45rem, 6vw, 2rem); text-wrap: pretty;}
+}

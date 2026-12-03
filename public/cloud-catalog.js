@@ -18,7 +18,7 @@
    new Set(items.map(p=>p.id)).size===items.length;
  }
  function display(row,live){
-  const previous=live?JSON.stringify(cart):null;
+  const previous=live?JSON.stringify(cart):null,wasLive=document.documentElement.dataset.catalogSource==='supabase';
   const dialog=$('#productDialog'),detailId=live&&dialog.open?$('#productDetail').dataset.productId:null;
   const family=(items,id)=>{
    const item=items.find(p=>p.id===id),key=item&&variantKey(item);
@@ -48,6 +48,7 @@
    const current=family(products,detailId);
    if(!current.length){dialog.close();toast('Esta pieza ya no está en el catálogo.');}
    else if(oldDetail!==JSON.stringify(current)){detailFamily='';showProduct(detailId);}
+   else if(!wasLive)showProduct(detailId);
   }
   if(live&&previous!==JSON.stringify(cart))$('#cartLiveStatus').textContent='Actualizamos tu selección según la disponibilidad del catálogo.';
  }
