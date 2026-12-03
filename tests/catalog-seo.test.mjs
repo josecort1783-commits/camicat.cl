@@ -186,3 +186,15 @@ test('public product detail reports the configured stock even when the price sta
  const sold=await renderSeo('/pieza/aro-azul',()=>[{...base,stock:0}]);
  assert.match(sold.body,/Pieza no disponible por ahora/);
 });
+
+test('shared listing shows delivery and makes quote distinct from a priced product',async()=>{
+ const missingPrice=await render('/pieza/aro-verde');
+ assert.match(missingPrice.body,/Elegir color y cotizar/);
+ assert.match(missingPrice.body,/Cotizar no genera un cobro/);
+ assert.match(missingPrice.body,/Retiro gratis en Requínoa · Rancagua y Machalí \$4\.000 · otras comunas por confirmar/);
+ assert.doesNotMatch(missingPrice.body,/"offers"/);
+ const fixedPrice=await renderSeo('/pieza/aro-azul',()=>[{...base,stock:5,price:12000,delivery:'Retiro <especial>'}]);
+ assert.match(fixedPrice.body,/Retiro &lt;especial&gt;/);
+ assert.match(fixedPrice.body,/Ver esta pieza en la tienda/);
+ assert.doesNotMatch(fixedPrice.body,/cotizar|Cotizar no genera/);
+});

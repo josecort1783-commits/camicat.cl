@@ -52,11 +52,21 @@
    $('paymentPay').textContent='Pagar '+A.money(o.total)+' con Webpay';
    if(p&&['verifying','review'].includes(p.state)){$('paymentForm').hidden=true;$('paymentActionText').textContent='Estamos verificando el resultado del banco. Actualiza el estado antes de intentar otro pago.';}
    if(p?.state==='open'){restart=p.reference;$('paymentForm').hidden=true;$('paymentRestart').hidden=false;}
+  }else if(p&&['verifying','review','open'].includes(p.state)){
+   $('paymentTitle').textContent='Tu pago está por confirmar.';
+   $('paymentStateLabel').textContent='Sin confirmación del banco';$('paymentActionTitle').textContent='Revisa el estado antes de intentar pagar de nuevo.';
+   $('paymentActionText').textContent='El seguimiento estará disponible solo cuando el pago esté confirmado.';
+   $('paymentEmail').textContent='Conserva tu enlace privado para consultar el estado.';
+  }else if(o.status==='confirmado'){
+   $('paymentTitle').textContent='Tu total está confirmado.';
+   $('paymentStateLabel').textContent='Pago no disponible';$('paymentActionTitle').textContent='Por ahora no puedes pagar desde aquí.';
+   $('paymentActionText').textContent='Si necesitas ayuda con el siguiente paso, consulta con Camicat.';
+   $('paymentEmail').textContent='Conserva tu enlace privado para consultar el estado.';
   }else{
-   $('paymentTitle').textContent=o.kind==='personalizada'?'Tu idea está en manos del taller.':'Estamos revisando tu pedido.';
-   $('paymentStateLabel').textContent='Pendiente de confirmación';$('paymentActionTitle').textContent='El siguiente paso será el pago.';
-   $('paymentActionText').textContent='Juany y Gabriel confirmarán el total final y la entrega. Aquí se habilitará Webpay cuando esté todo listo. Tu pedido todavía no está pagado.';
-   $('paymentEmail').textContent='Recibirás por correo el enlace para revisar el total y pagar cuando Camicat lo confirme.';
+   $('paymentTitle').textContent='Tu solicitud está en revisión.';
+   $('paymentStateLabel').textContent='Sin cobro';$('paymentActionTitle').textContent='Todavía no tienes que pagar.';
+   $('paymentActionText').textContent='Juany y Gabriel te confirmarán el precio final y la entrega. El seguimiento está disponible solo después de un pago confirmado.';
+   $('paymentEmail').textContent='Conserva tu enlace privado para consultar el estado de la solicitud.';
   }
   const help=new URL('https://wa.me/56979647238');help.searchParams.set('text','Hola, Juany y Gabriel. Quisiera consultar mi pedido '+o.public_number+'.');$('paymentHelp').href=help.href;
  }
