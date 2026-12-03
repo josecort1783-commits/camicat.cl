@@ -2978,3 +2978,85 @@ body.brand-atelier .appearance-settings>summary{
   }
 }
 
+
+/* Source: catalog-vitrine.css */
+/* Keep the workshop's paper-and-sage palette; give its original photographs space. */
+:root[data-jewel-scene] body #products .product-meta h3 {
+  margin-block: 3px 5px;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+:root[data-jewel-scene] body #products .product-meta > b {
+  line-height: 1.32;
+  font-variant-numeric: tabular-nums;
+}
+#productDialog .detail-compact .detail-photo {
+  --vitrine-photo-height: clamp(280px, 52dvh, 475px);
+  height: var(--vitrine-photo-height);
+  background: transparent;
+  box-shadow: none;
+}
+#productDialog .detail-compact .detail-photo img { transform: none; }
+#productDialog .detail-compact .detail-photo:has(img[src$="/pieza-57.webp"], img[src$="/pieza-58.webp"]) img {
+  width: min(100%, calc(var(--vitrine-photo-height) * .8));
+  object-fit: cover;
+  object-position: center;
+  border-radius: 10px;
+}
+#productDialog .detail-compact .detail-photo:has(img[src$="/pieza-09.webp"]) img {
+  width: min(100%, calc(var(--vitrine-photo-height) * 610 / 1086));
+  object-fit: cover;
+  clip-path: none;
+  border-radius: 10px;
+}
+#productDialog .detail-compact .detail-photo:has(img[src$="/pieza-92.webp"]) img {
+  width: min(100%, calc(var(--vitrine-photo-height) * 540 / 962));
+  object-fit: cover;
+  clip-path: none;
+  border-radius: 10px;
+}
+#productDialog .detail-compact .detail-copy .detail-category {
+  letter-spacing: .08em;
+}
+#productDialog .detail-compact .detail-order-note {
+  border-block-start: 1px solid #72856c42;
+  padding-block-start: 8px;
+  margin: 1px 0 0;
+  font-size: .825rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#productDialog .detail-compact .detail-known-facts:empty { display: none; }
+@media (max-width: 650px) {
+  /* Keep checkout accessible in the fixed dock rather than duplicating it in the header. */
+  :root[data-jewel-scene] body > header {
+    display: grid;
+    grid-template-columns: minmax(83px,1.16fr) minmax(65px,1fr) minmax(44px,.64fr) minmax(56px,.84fr);
+    gap: 4px;
+    padding: 5px max(10px,3vw);
+    min-height: 54px;
+    height: auto;
+  }
+  :root[data-jewel-scene] body > header .brand {grid-area: 1 / 1; justify-self: start; min-height: 44px;}
+  :root[data-jewel-scene] body > header .brand img {width: clamp(84px,25vw,119px);height:auto;}
+  :root[data-jewel-scene] body > header .header-actions #cartOpen {display: none;}
+  :root[data-jewel-scene] body > header .header-actions #siteMenu {grid-area: 1 / 2;}
+  :root[data-jewel-scene] body > header .header-actions .staff-header-link {grid-area: 1 / 3;}
+  :root[data-jewel-scene] body > header .header-actions .order-store-link {grid-area: 1 / 4;}
+  :root[data-jewel-scene] body > header .header-actions :is(.two-page-link,.staff-header-link,.order-store-link) {
+    min-height: 44px;
+    font-size: clamp(.69rem,3vw,.81rem);
+    padding-inline: 3px;
+    box-shadow: none;
+    line-height: 1.15;
+  }
+  :root[data-jewel-scene] body.brand-atelier main > .atelier-hero {
+    gap: 16px;
+    padding-block-start: 17px;
+  }
+  :root[data-jewel-scene] body.brand-atelier .atelier-hero h1 {margin-block-end: 8px;}
+  :root[data-jewel-scene] body.brand-atelier .atelier-hero .atelier-lead {line-height: 1.42;}
+  :root[data-jewel-scene] body.brand-atelier .atelier-hero .atelier-hero-actions {margin-top: 12px;gap: 3px 10px;}
+  #productDialog .detail-compact .detail-photo {--vitrine-photo-height: clamp(230px,37dvh,320px);}
+}
+

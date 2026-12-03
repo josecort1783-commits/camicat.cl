@@ -244,12 +244,13 @@ function showProduct(id){
    <div class="detail-copy">
     <span class="detail-category">${escapeHtml(catalogCategory(p))}</span>
     <h2 id="detailProductTitle">${escapeHtml(title)}</h2>
+    <p class="detail-price" aria-live="polite"></p>
     ${variantControls(p,options,'detail')}
     ${knownStone?`<p class="detail-stone"></p>`:options.length<2&&variantLabel(p.colorName)?`<p class="detail-stone">Color: ${escapeHtml(variantLabel(p.colorName))}</p>`:''}
-    <p class="detail-price" aria-live="polite"></p>
     <p class="detail-stock" aria-live="polite"></p>
     <p class="detail-note" hidden></p>
     <p class="detail-known-facts" hidden></p>
+    <p class="detail-order-note"></p>
     <button type="button" class="button full" id="detailAdd"></button>
     <div class="detail-links"><a id="detailContact" href="" target="_blank" rel="noopener">Consultar por WhatsApp</a><div class="detail-share-slot"></div></div>
    </div>
@@ -265,8 +266,9 @@ function showProduct(id){
  stock.dataset.available=String(!sold);
  const stone=detail.querySelector('.detail-stone');
  if(knownStone&&stone){const name=variantLabel(p.stoneName);stone.textContent=name?'Piedra: '+name:'';}
- const {material,dimensions}=productFacts(p),facts=detail.querySelector('.detail-known-facts');
- const details=[material&&'Material: '+material,dimensions&&'Medida: '+dimensions].filter(Boolean);
+ const {material,dimensions,care,delivery}=productFacts(p),facts=detail.querySelector('.detail-known-facts');
+ const details=[material&&'Material: '+material,dimensions&&'Medida: '+dimensions,care&&'Cuidados: '+care].filter(Boolean);
+ detail.querySelector('.detail-order-note').textContent=delivery?'Entrega: '+delivery:'Retiro gratis en Requínoa · Rancagua y Machalí $4.000 · otras comunas a confirmar.';
  facts.textContent=details.join(' · ');facts.hidden=!details.length;
  const note=detail.querySelector('.detail-note');
  const description=p.description.trim();

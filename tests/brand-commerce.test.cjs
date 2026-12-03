@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),{readFileSync}=require('node:fs'),{JSDOM}=require('jsdom');
-function setup(facts=null){
+function setup(facts=null,otherFacts=null){
  const dom=new JSDOM(readFileSync('public/index.html','utf8'),{url:'https://www.camicat.cl/',runScripts:'outside-only'}),w=dom.window,d=w.document,$=id=>d.getElementById(id);
- const seed=JSON.parse(readFileSync('admin-src/tests/fixtures/legacy-catalog.json','utf8'));if(facts)Object.assign(seed[0],facts);$('catalogSeed').textContent=JSON.stringify(seed);
+ const seed=JSON.parse(readFileSync('admin-src/tests/fixtures/legacy-catalog.json','utf8'));if(facts)Object.assign(seed[0],facts);if(otherFacts)Object.assign(seed[1],otherFacts);$('catalogSeed').textContent=JSON.stringify(seed);
  w.structuredClone=structuredClone;w.matchMedia=()=>({matches:true,addEventListener(){}});w.requestAnimationFrame=fn=>{fn();return 1};w.HTMLElement.prototype.scrollIntoView=function(){};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
  for(const file of ['app.js','checkout-quote.js','custom-jewel.js'])new (require('node:vm').Script)(readFileSync('public/'+file,'utf8'),{filename:file}).runInContext(dom.getInternalVMContext());
@@ -16,7 +16,7 @@ test('la ficha compacta muestra disponibilidad sin inventar materiales y conserv
 });
 test('la piedra confirmada se muestra como texto y agregar conserva el precio',()=>{
  const t=setup({stoneName:'Cuarzo <b>prueba</b>',material:'Alambre de prueba',dimensions:'3 cm',care:'Cuidado de prueba',variants:'Tono de prueba',delivery:'Condición de prueba',stock:2}),{$,d}=t;try{
-  d.querySelector('[data-view="flor-verde"]').click();assert.match($('productDetail').textContent,/Piedra: Cuarzo <b>prueba<\/b>/);assert.equal(d.querySelector('.detail-stone b,.detail-facts'),null);assert.match($('productDetail').textContent,/Material: Alambre de prueba · Medida: 3 cm/);assert.doesNotMatch($('productDetail').textContent,/Condición de prueba/);
+  d.querySelector('[data-view="flor-verde"]').click();assert.match($('productDetail').textContent,/Piedra: Cuarzo <b>prueba<\/b>/);assert.equal(d.querySelector('.detail-stone b,.detail-facts'),null);assert.match($('productDetail').textContent,/Material: Alambre de prueba · Medida: 3 cm/);assert.match($('productDetail').querySelector('.detail-order-note').textContent,/Entrega: Condición de prueba/);
   $('detailAdd').click();assert.equal($('cartDialog').open,true);assert.equal($('cartCount').textContent,'1');assert.match($('cartTotal').textContent,/14.990/);
   $('checkout').click();$('customer').value='Cliente de prueba';$('customerEmail').value='cliente@example.invalid';$('checkoutEmailConsent').checked=true;
   $('orderForm').dispatchEvent(new t.w.Event('submit',{cancelable:true}));assert.equal($('checkoutReview').hidden,false);
@@ -157,5 +157,28 @@ test('al pasar de cotización a compra se conserva la comuna y la revisión mues
   $('orderForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
   assert.equal($('checkoutReview').hidden,false);assert.match($('reviewCustomer').textContent,/\+56 9 1111 1111/);assert.match($('reviewCustomer').textContent,/Oficina <b>204<\/b>/);
   assert.ok(![...$('reviewCustomer').querySelectorAll('b')].some(x=>x.textContent==='204'));
+ }finally{w.close();}
+});
+
+test('una cotización parcial distingue subtotal referencial y retiro gratuito',()=>{
+ const t=setup({price:0,stock:5,referencePrice:12000},{price:0,stock:5,referencePrice:null}),{$,d,w}=t;try{
+  d.querySelector('[data-add="flor-verde"]').click();
+  const estimate=$('cartReferenceSubtotal'),row=estimate.parentElement;
+  assert.equal(row.querySelector('span').textContent,'Subtotal referencial');
+  assert.match(estimate.textContent,/12\.000/);assert.equal($('cartDeliveryTotal').textContent,'Gratis');
+  d.querySelector('[data-add="flor-dorada"]').click();
+  assert.equal(row.querySelector('span').textContent,'Solo piezas con referencia');
+  assert.match(estimate.textContent,/12\.000/);assert.equal($('checkout').disabled,true);
+  d.querySelector('[data-remove="flor-verde"]').click();
+  assert.equal(row.hidden,true);assert.equal(estimate.textContent,'');
+ }finally{w.close();}
+});
+test('la ficha ofrece primero el precio y solo muestra hechos y entrega documentados',()=>{
+ const product={material:'Nácar',dimensions:'3 cm',care:'Mantener seco',delivery:'Retiro coordinado en Requínoa'};
+ const t=setup(product),{$,d,w}=t;try{
+  d.querySelector('[data-view="flor-verde"]').click();
+  const detail=$('productDetail');assert.match(detail.querySelector('.detail-known-facts').textContent,/Nácar.*3 cm.*Mantener seco/);
+  assert.match(detail.querySelector('.detail-order-note').textContent,/Entrega: Retiro coordinado en Requínoa/);
+  assert.equal(detail.querySelector('.detail-price').compareDocumentPosition(detail.querySelector('.detail-known-facts'))&w.Node.DOCUMENT_POSITION_FOLLOWING,w.Node.DOCUMENT_POSITION_FOLLOWING);
  }finally{w.close();}
 });

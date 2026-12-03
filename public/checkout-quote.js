@@ -13,7 +13,7 @@ function checkoutPricing(){
  const shipping=deliveryMode()==='retiro'?0:localDeliveryFee($('#customerCommune').value,$('#customerRegion').value);
  return {subtotal,discount,productsTotal,shipping,grandTotal:productsTotal+(shipping??0)};
 }
-function checkoutShippingLabel(shipping){return shipping===null?'Por confirmar':money(shipping);}
+function checkoutShippingLabel(shipping){return shipping===null?'Por confirmar':shipping===0?'Gratis':money(shipping);}
 function checkoutTotalLabel(shipping){return shipping===null?'Productos, sin despacho':'Total';}
 function checkoutLineMarkup(){return cartEntries().map(p=>`<div class="checkout-line"><img src="${p.image}" alt="${escapeHtml(p.name)}"><div><b>${escapeHtml(p.name)}</b><small>${p.qty} × ${money(p.price)}</small></div><strong>${money(p.qty*p.price)}</strong></div>`).join('');}
 function quoteDestination(){
@@ -52,6 +52,7 @@ function renderCheckoutTotals(){
  $('#cartTotalLabel').textContent=quote?'Total de la selección':'Total de productos';
  const references=items.reduce((sum,p)=>sum+priceReference(p)*p.qty,0),estimate=$('#cartReferenceSubtotal');
  estimate.parentElement.hidden=!quote||!references;estimate.textContent=references?money(references):'';
+ estimate.parentElement.querySelector('span').textContent=items.every(item=>priceReference(item)>0)?'Subtotal referencial':'Solo piezas con referencia';
  if(quote&&!cartHasConflicts(items))quoteLink.href='https://wa.me/56979647238?text='+encodeURIComponent(cartQuoteMessage(items));
  else quoteLink.removeAttribute('href');
  $('#cartBenefit').hidden=!items.length||quote;
