@@ -41,7 +41,7 @@ const catalogVariantSelection=new Map();
 const catalogSwatches={
  rosado:'#bf6680',rosa:'#bf6680',azul:'#31629a',turquesa:'#308882',verde:'#55734d',
  rojo:'#a0474a',blanco:'#faf7eb',claro:'#ded6bb',claros:'#ded6bb',negro:'#252526',negros:'#252526',plateado:'#aeb6bf',
- dorado:'#b79040',fucsia:'#ad3279',lila:'#9a7dbd','azul claro':'#72a6c9','azul intenso':'#244d99',transparente:'#e9eeeb',amarillo:'#d9ae48',naranjo:'#cb733a',cafe:'#775645',gris:'#84848a',celeste:'#8dc9d5',irisado:'#525072',malva:'#997388',durazno:'#e6a878','gris ahumado':'#706b78','rosa palido':'#e8bacb','centro blanco':'radial-gradient(circle,#faf7eb 0 38%,#b7c0c9 42% 100%)','centro oscuro':'radial-gradient(circle,#34343b 0 38%,#b7c0c9 42% 100%)',multicolor:'conic-gradient(#bf6680,#d9ae48,#55734d,#31629a,#bf6680)'
+ dorado:'#b79040',fucsia:'#ad3279',lila:'#9a7dbd',morado:'#72529b','morado oscuro':'#463043','verde oscuro':'#354f40','azul oscuro':'#213751',oscuro:'#34343b',ambar:'#b9783e','azul claro':'#72a6c9','azul intenso':'#244d99',transparente:'#e9eeeb',amarillo:'#d9ae48',naranjo:'#cb733a',cafe:'#775645',gris:'#84848a',celeste:'#8dc9d5',irisado:'#525072',malva:'#997388',durazno:'#e6a878','gris ahumado':'#706b78','rosa palido':'#e8bacb','centro blanco':'radial-gradient(circle,#faf7eb 0 38%,#b7c0c9 42% 100%)','centro oscuro':'radial-gradient(circle,#34343b 0 38%,#b7c0c9 42% 100%)',multicolor:'conic-gradient(#bf6680,#d9ae48,#55734d,#31629a,#bf6680)'
 };
 const variantLabel=value=>typeof value==='string'&&value.trim().length<=85?value.trim():'';
 function variantKey(p){
@@ -60,17 +60,23 @@ function catalogFamilies(items){
 function swatchBackground(label){
  const key=normalizeCatalogText(label);
  if(Object.hasOwn(catalogSwatches,key))return catalogSwatches[key];
- const parts=key.split(/ (?:y|e) /);
+ const center=key.split(' con centro ');
+ if(center.length===2&&center.every(c=>Object.hasOwn(catalogSwatches,c)))return 'radial-gradient(circle,'+catalogSwatches[center[1]]+' 0 32%,'+catalogSwatches[center[0]]+' 37% 100%)';
+ const parts=key.split(/ (?:y|e|con) /);
  if(parts.length===2&&parts.every(c=>Object.hasOwn(catalogSwatches,c)))return 'linear-gradient(135deg,'+catalogSwatches[parts[0]]+' 50%,'+catalogSwatches[parts[1]]+' 50%)';
  return '';
 }
-function variantControls(p,options,context){
- if(options.length<2)return '';
+function sharesQuotePhoto(p,family=[]){
+ return p.price===0&&p.stock===null&&family.some(v=>v.id!==p.id&&v.image===p.image);
+}
+function variantControls(p,options,context,family=options){
+ const shared=context==='card'&&sharesQuotePhoto(p,family);
+ if(options.length<2&&!shared)return '';
  const color=variantLabel(p.colorName),attr=context==='detail'?'data-detail-variant':'data-card-variant';
- return `<div class="catalog-variants" data-variant-context="${context}"><span class="catalog-variant-caption">Color: <strong>${escapeHtml(color)}</strong></span><div class="catalog-variant-swatches" role="group" aria-label="Colores de ${escapeHtml(variantLabel(p.groupName))}">${options.map(v=>{
+ return `<div class="catalog-variants" data-variant-context="${context}"><span class="catalog-variant-caption" style="white-space:normal;overflow-wrap:anywhere">Color: <strong>${escapeHtml(color)}</strong></span>${context==='card'?`<small class="catalog-variant-caption" style="white-space:normal" data-shared-quote-photo ${shared?'':'hidden'}>Foto compartida · disponibilidad por confirmar</small>`:''}${options.length>1?`<div class="catalog-variant-swatches" role="group" aria-label="Colores de ${escapeHtml(variantLabel(p.groupName))}">${options.map(v=>{
   const label=variantLabel(v.colorName),swatch=swatchBackground(label);
   return `<button type="button" class="catalog-variant-button" ${attr}="${escapeHtml(v.id)}" aria-label="${escapeHtml(label)}" aria-pressed="${v.id===p.id}" title="${escapeHtml(label)}"><span class="catalog-variant-dot${swatch?'':' is-pattern'}" ${swatch?`style="--variant-color:${swatch}"`:''} aria-hidden="true"></span></button>`;
- }).join('')}</div></div>`;
+ }).join('')}</div>`:''}</div>`;
 }
 // A real photo batch publishes a date in its source; undated pieces follow dated batches.
 function catalogArrivalDate(p){
@@ -123,7 +129,7 @@ function renderProducts({appendFrom=0}={}){
  $('#maxPrice').max=ceiling;$('#maxPrice').value=Number.isFinite(maxPrice)?maxPrice:ceiling;$('#budgetLabel').textContent=Number.isFinite(maxPrice)?`Hasta ${money(maxPrice)}`:'Sin límite';
  $('#budgetReferenceHint').hidden=!hasReferences;
  $('#budgetReset').disabled=!Number.isFinite(maxPrice);
- let shown=products.filter(p=>(!Number.isFinite(maxPrice)||shownPrice(p)!==null&&shownPrice(p)<=maxPrice)&&(!availableOnly||quantityLimit(p)>0)&&(filter==='Todos'||filter==='Favoritos'&&favoriteIds.has(p.id)||catalogCategory(p)===filter)&&words.every(word=>normalizeCatalogText(`${p.name} ${p.description} ${p.category} ${p.tag||''} ${variantLabel(p.groupName)} ${variantLabel(p.colorName)}`).includes(word)));
+ let shown=products.filter(p=>(!Number.isFinite(maxPrice)||shownPrice(p)!==null&&shownPrice(p)<=maxPrice)&&(!availableOnly||quantityLimit(p)>0&&!sharesQuotePhoto(p,families.get(variantKey(p)||p.id)))&&(filter==='Todos'||filter==='Favoritos'&&favoriteIds.has(p.id)||catalogCategory(p)===filter)&&words.every(word=>normalizeCatalogText(`${p.name} ${p.description} ${p.category} ${p.tag||''} ${variantLabel(p.groupName)} ${variantLabel(p.colorName)}`).includes(word)));
  if(sort==='asc'||sort==='desc')shown.sort((a,b)=>{
   const left=shownPrice(a),right=shownPrice(b);
   if(left===null||right===null)return Number(left===null)-Number(right===null);
@@ -150,7 +156,7 @@ function renderProducts({appendFrom=0}={}){
   const name=escapeHtml(p.name),id=escapeHtml(p.id),saved=favoriteIds.has(p.id),available=quantityLimit(p)>0,consult=p.price===0;const f=p.photoFrame;const frame=f&&[f.x,f.y,f.zoom].every(Number.isFinite)&&f.x>=0&&f.x<=100&&f.y>=0&&f.y<=100&&f.zoom>=1&&f.zoom<=2?` style="object-position:${f.x}% ${f.y}%;transform:scale(${f.zoom});transform-origin:${f.x}% ${f.y}%"`:'';
   const reference=defaults.find(item=>item.id===p.id&&item.image===p.image);
   const photoAlt=[p.imageAlt,reference?.imageAlt].find(value=>typeof value==='string'&&value.trim()&&value.length<=160)||p.name+' de Camicat';
-  return `<article class="product-card"><div class="product-image"><button type="button" class="product-view" data-view="${id}" aria-label="Ver pieza: ${name}"><img src="${p.image}"${frame} alt="${escapeHtml(photoAlt)}" loading="lazy" decoding="async" width="360" height="640"><span class="catalog-view-label" aria-hidden="true">Ver pieza ${uiIcon('arrow-up-right')}</span></button>${available?'':'<span class="catalog-sold">Agotado</span>'}<button type="button" class="favorite ${saved?'saved':''}" data-fav="${id}" aria-label="${saved?'Quitar de':'Agregar a'} favoritos: ${name}" aria-pressed="${saved}">${uiIcon('heart',saved)}</button></div><div class="product-meta"><span class="catalog-category">${escapeHtml(catalogCategory(p))}</span><h3><button type="button" data-view="${id}">${title}</button></h3><b>${p.price>0?money(p.price):priceReference(p)?quotePriceLabel(p):'Consultar precio'}</b>${variantControls(p,group,'card')}</div><button type="button" class="quick-add" data-add="${id}" aria-label="${available?consult?`Cotizar ${name}`:`Agregar ${name} al carrito`:`${name} agotado`}" ${available?'':'disabled'}>${available?uiIcon('plus')+(consult?' Cotizar':' Agregar'):'Agotado'}</button></article>`;
+  return `<article class="product-card"><div class="product-image"><button type="button" class="product-view" data-view="${id}" aria-label="Ver pieza: ${name}"><img src="${p.image}"${frame} alt="${escapeHtml(photoAlt)}" loading="lazy" decoding="async" width="360" height="640"><span class="catalog-view-label" aria-hidden="true">Ver pieza ${uiIcon('arrow-up-right')}</span></button>${available?'':'<span class="catalog-sold">Agotado</span>'}<button type="button" class="favorite ${saved?'saved':''}" data-fav="${id}" aria-label="${saved?'Quitar de':'Agregar a'} favoritos: ${name}" aria-pressed="${saved}">${uiIcon('heart',saved)}</button></div><div class="product-meta"><span class="catalog-category">${escapeHtml(catalogCategory(p))}</span><h3><button type="button" data-view="${id}">${title}</button></h3><b>${p.price>0?money(p.price):priceReference(p)?quotePriceLabel(p):'Consultar precio'}</b>${variantControls(p,group,'card',families.get(key))}</div><button type="button" class="quick-add" data-add="${id}" aria-label="${available?consult?`Cotizar ${name}`:`Agregar ${name} al carrito`:`${name} agotado`}" ${available?'':'disabled'}>${available?uiIcon('plus')+(consult?' Cotizar':' Agregar'):'Agotado'}</button></article>`;
  }).join('');
  if(canAppend)grid.insertAdjacentHTML('beforeend',cards);else grid.innerHTML=cards;
  $('#resultCount').textContent=`${shownGroups.size} ${shownGroups.size===1?'pieza':'piezas'}`;
@@ -178,7 +184,7 @@ function selectCatalogVariant(p,card){
  photo.style.transformOrigin=photo.style.objectPosition;
  photo.style.transform=frame?'scale('+f.zoom+')':'';
  photo.alt=typeof p.imageAlt==='string'&&p.imageAlt.length<=160?p.imageAlt:name+' de Camicat';
- photo.src=p.image;
+ if(photo.getAttribute('src')!==p.image)photo.src=p.image;
  const view=card.querySelector('.product-view');view.dataset.view=id;view.setAttribute('aria-label','Ver pieza: '+name);
  card.querySelector('h3 button').dataset.view=id;
  const fav=card.querySelector('[data-fav]');fav.dataset.fav=id;fav.classList.toggle('saved',saved);
@@ -190,6 +196,8 @@ function selectCatalogVariant(p,card){
  add.innerHTML=available?uiIcon('plus')+(consult?' Cotizar':' Agregar'):'Agotado';
  card.querySelector('.product-meta b').textContent=p.price>0?money(p.price):priceReference(p)?quotePriceLabel(p):'Consultar precio';
  card.querySelector('.catalog-variant-caption strong').textContent=variantLabel(p.colorName);
+ const sharedNote=card.querySelector('[data-shared-quote-photo]');
+ if(sharedNote)sharedNote.hidden=!sharesQuotePhoto(p,products.filter(v=>variantKey(v)===variantKey(p)));
  card.querySelectorAll('[data-card-variant]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cardVariant===id)));
  card.dispatchEvent(new CustomEvent('camicat:variant-selected',{bubbles:true}));
 }
@@ -253,7 +261,7 @@ function showProduct(id){
  $('#detailContact').href=contact.href;
  const available=quantityLimit(p)>0,sold=!p.available||p.stock===0;
  const stock=$('#productDetail .detail-stock');
- stock.textContent=sold?'Agotado':Number.isInteger(p.stock)?(p.stock===1?'Última unidad':p.stock+' unidades disponibles'):'Disponible';
+ stock.textContent=sold?'Agotado':Number.isInteger(p.stock)?(p.stock===1?'Última unidad':p.stock+' unidades disponibles'):sharesQuotePhoto(p,related)?'Disponibilidad por confirmar':'Disponible';
  stock.dataset.available=String(!sold);
  const stone=detail.querySelector('.detail-stone');
  if(knownStone&&stone){const name=variantLabel(p.stoneName);stone.textContent=name?'Piedra: '+name:'';}
@@ -293,8 +301,9 @@ function setDetailPhoto(p,source,animate){
  img.style.setProperty('--detail-frame-y',framed?f.y+'%':'50%');
  img.style.setProperty('--detail-frame-scale',framed?String(Math.min(f.zoom,1.2)):'1');
  img.alt=isMain?(p.imageAlt||p.name+' de Camicat'):p.name+' · otra vista';
- img.src=source;
- if(animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+ const changed=img.getAttribute('src')!==source;
+ if(changed)img.src=source;
+ if(changed&&animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   img.animate?.([{opacity:.65},{opacity:1}],{duration:220,easing:'ease-out'});
 }
 function renderProductGallery(p){
