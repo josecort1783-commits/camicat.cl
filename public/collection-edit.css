@@ -60,7 +60,7 @@
 #coleccion .catalog-toolbar > div { display: flex; align-items: center; gap: 5px 8px; min-width: 0; }
 #coleccion .catalog-result { flex-wrap: wrap; color: var(--collection-ink); font-size: .875rem; }
 #coleccion .catalog-reference { color: var(--collection-muted); font-size: .75rem; }
-#coleccion #clearCatalogFilters { min-height: 44px; font-size: .8rem; }
+#coleccion #clearCatalogFilters { min-height: 44px; min-width: 96px; padding-inline: 8px; font-size: .8rem; }
 #coleccion .view-button, #coleccion #sort {
   min-height: 44px; border: 1px solid var(--collection-line); border-radius: 7px;
   background-color: var(--collection-paper); color: var(--collection-ink);

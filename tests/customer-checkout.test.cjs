@@ -14,7 +14,7 @@ async function database(){
  create table camicat_catalog(id text primary key,products jsonb,revision int default 1,updated_at timestamptz default now());
  create table camicat_public_catalog(id text primary key,products jsonb);
  insert into camicat_catalog(id,products)values('main','[]');insert into camicat_public_catalog values('main','[]');`);
- for(const file of ['20261116045401_customer_requests_and_audit.sql','20261120232737_camicat_order_notifications.sql','20261202032503_customer_webpay_checkout.sql','20261202044445_real_editable_catalog.sql','20261202050658_checkout_service_access.sql','20261202171037_camicat_local_delivery.sql','20261202171056_camicat_local_delivery_normalize_region.sql'])await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
+ for(const file of ['20261116045401_customer_requests_and_audit.sql','20261120232737_camicat_order_notifications.sql','20261202032503_customer_webpay_checkout.sql','20261202044445_real_editable_catalog.sql','20261202050658_checkout_service_access.sql','20261202171037_camicat_local_delivery.sql','20261202171056_camicat_local_delivery_normalize_region.sql','20261202173136_camicat_catalog_reference_price.sql','20261202205140_camicat_order_variant_snapshot.sql'])await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
  await db.query('insert into camicat_private.checkout_access values(true,$1)',[hash(key)]);
  await db.exec(`create function camicat_private.test_publish() returns trigger language plpgsql as $$ begin update public.camicat_public_catalog set products=camicat_private.public_products(new.products) where id=new.id;return new;end $$;create trigger test_publish after update on camicat_catalog for each row execute function camicat_private.test_publish();update camicat_catalog set products=products;
  alter table camicat_catalog add constraint valid_catalog_fixture check(camicat_private.valid_products(products));`);
@@ -226,4 +226,38 @@ test('checkout endpoints handle bounded inputs before attempting external servic
  assert.equal((await handler.start(new Request(url+'checkout-pay',opt('a'.repeat(513))))).status,400);
  assert.equal((await handler.finish(new Request(url+'checkout-return?order=CP'+'a'.repeat(20),opt('a'.repeat(4097))))).status,400);
  assert.equal(calls,0);
+});
+
+test('colored cart rows keep distinct SKUs, trusted variants, amounts and quantities through the paid order and both mail snapshots',async()=>{
+ const db=await database();try{
+  const product=await setProduct(db,{price:12000,stock:7});
+  const blue={...product,id:'aro-fixture-azul',name:'Aro de prueba Azul',groupName:'Aro de prueba',colorName:'Azul'};
+  const green={...blue,id:'aro-fixture-verde',name:'Aro de prueba Verde',colorName:'Verde',stock:5};
+  await db.query("update camicat_catalog set products=$1 where id='main'",[[blue,green]]);
+  const {token,order}=await receive(db,44,blue,2,{
+   delivery:'envio',commune:'Machalí',region:'O’Higgins',address:{street:'Calle de prueba 31'},
+   items:[{id:blue.id,quantity:2,colorName:'Nombre no confiable',unit:1},{id:green.id,quantity:1,colorName:'Otro nombre no confiable',unit:1}]
+  });
+  const rows=items=>items.map(({id,groupName,colorName,quantity,price})=>({id,groupName,colorName,quantity,price}));
+  assert.deepEqual(rows(order.items),[
+   {id:blue.id,groupName:'Aro de prueba',colorName:'Azul',quantity:2,price:12000},
+   {id:green.id,groupName:'Aro de prueba',colorName:'Verde',quantity:1,price:12000}
+  ]);
+  assert.equal(order.total,40000);assert.equal(order.shipping_fee,4000);
+  await db.query("update camicat_catalog set products=$1 where id='main'",[[{...blue,colorName:'Nuevo nombre de catálogo'},green]]);
+  const open=await rpc(db,{operation:'start',hash:hash(token)}),ref=open.attempt.buy_order,bankToken='c'.repeat(64);
+  assert.equal(open.attempt.amount,40000);
+  await rpc(db,{operation:'attach',reference:ref,token:bankToken});
+  await rpc(db,{operation:'claim',reference:ref,token:bankToken});
+  const paid=()=>rpc(db,{operation:'paid',reference:ref,token:bankToken,amount:40000,approval:'FIXTURE',paymentType:'VD'});
+  await paid();await paid();
+  const current=await rpc(db,{operation:'status',hash:hash(token)});
+  assert.equal(current.order.public_number,order.public_number);
+  assert.equal(current.order.payment_status,'paid');
+  assert.deepEqual(rows(current.order.items),rows(order.items));
+  const {rows:notifications}=await db.query("select kind,snapshot from camicat_order_notifications where order_id=$1 and kind in ('customer_paid','owner_paid') order by kind",[order.id]);
+  assert.deepEqual(notifications.map(n=>n.kind),['customer_paid','owner_paid']);
+  for(const {snapshot} of notifications){assert.equal(snapshot.public_number,order.public_number);assert.deepEqual(rows(snapshot.items),rows(order.items));assert.equal(snapshot.total,40000);}
+  assert.deepEqual((await db.query("select products from camicat_catalog where id='main'")).rows[0].products.map(p=>p.stock),[5,4]);
+ }finally{await db.close();}
 });

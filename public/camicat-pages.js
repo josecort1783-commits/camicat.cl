@@ -61,6 +61,18 @@
   if(changed||(!id&&!previous?.camicatProduct)){
    route(nextHash,{focus:false,position:event.state?.camicatY??null});
   }
+  // After a modal closes, native focus restoration can scroll the document
+  // independently of history.scrollRestoration. Use the recorded card position
+  // after the close and its focus work, without resetting the current filters.
+  if(!id&&!changed&&previous?.camicatProduct&&Number.isFinite(event.state?.camicatY)){
+   if(restoreFrame)cancelAnimationFrame(restoreFrame);
+   const position=event.state.camicatY;
+   restoreFrame=requestAnimationFrame(()=>{
+    restoreFrame=0;
+    window.scrollTo({top:position,behavior:'instant'});
+    if(typeof invalidateScrollGeometry==='function')invalidateScrollGeometry();
+   });
+  }
   if(id){
    if(Number.isFinite(event.state.camicatY)&&!changed)window.scrollTo({top:event.state.camicatY,behavior:'instant'});
    restoringProduct=true;
