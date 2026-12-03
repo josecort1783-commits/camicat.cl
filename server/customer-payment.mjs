@@ -1,4 +1,5 @@
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
+import {limitedText} from './limited-request-body.mjs';
 import {STORE_URL,SUPABASE_URL,SUPABASE_KEY} from '../admin-src/src/config.js';
 const gateway='https://webpay3g.transbank.cl';
 const checkout=gateway+'/webpayserver/initTransaction';
@@ -68,7 +69,9 @@ export function createCustomerPayments({fetcher=fetch,env=process.env,now=()=>Da
   try{
    let bundle;
    if(req.method==='POST'){
-    const raw=await req.text();if(raw.length>256)return result({error:'Datos inválidos.'},400);const p=JSON.parse(raw);
+    const raw=await limitedText(req,256);
+    if(raw===null)return result({error:'Datos inválidos.'},400);
+    let p;try{p=JSON.parse(raw);}catch{return result({error:'Datos inválidos.'},400);}
     if(!cap.test(p?.token||''))return result({error:'Enlace privado inválido.'},400);
     bundle=await ledger({operation:'status',hash:hash(p.token)});
    }else{
@@ -90,7 +93,9 @@ export function createCustomerPayments({fetcher=fetch,env=process.env,now=()=>Da
   if(!ready())return result({error:'El pago aún está en preparación. Contacta al taller.'},503);
   let owned=null;
   try{
-   const raw=await req.text();if(raw.length>512)return result({error:'Datos inválidos.'},400);const p=JSON.parse(raw);
+   const raw=await limitedText(req,512);
+   if(raw===null)return result({error:'Datos inválidos.'},400);
+   let p;try{p=JSON.parse(raw);}catch{return result({error:'Datos inválidos.'},400);}
    if(!cap.test(p?.token||'')||p.accepted!==true||p.restart!==undefined&&!reference.test(p.restart))return result({error:'Revisa el enlace y acepta el total antes de pagar.'},400);
    // Prices and order identity always come from the server, never from this request.
    let b=await reconcile(await ledger({operation:'status',hash:hash(p.token)}));
@@ -124,7 +129,10 @@ export function createCustomerPayments({fetcher=fetch,env=process.env,now=()=>Da
   if(!ready()||!reference.test(ref||''))return result({error:'No pudimos identificar este pago.'},400);
   let b;
   try{
-   const raw=req.method==='POST'?await req.text():'';if(raw.length>4096||u.search.length>1024)return result({error:'Retorno inválido.'},400);const p=req.method==='POST'?new URLSearchParams(raw):u.searchParams;
+   if(u.search.length>1024)return result({error:'Retorno inválido.'},400);
+   const raw=req.method==='POST'?await limitedText(req,4096):'';
+   if(raw===null)return result({error:'Retorno inválido.'},400);
+   const p=req.method==='POST'?new URLSearchParams(raw):u.searchParams;
    const tokens=p.getAll('token_ws').concat(p.getAll('TBK_TOKEN'));
    if(tokens.length!==1||!cap.test(tokens[0]))return new Response(null,{status:303,headers:{...headers,Location:STORE_URL+'/pagar.html?resultado=pendiente'}});
    b=await ledger({operation:'lookup',reference:ref,token:tokens[0]});

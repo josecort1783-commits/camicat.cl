@@ -202,3 +202,28 @@ test('real checkout ledger, outbox and renderer deliver two test receipts with n
   assert.deepEqual(await notices(),[{kind:'customer_paid',state:'sent'},{kind:'owner_paid',state:'sent'}]);
  }finally{await db.close();}
 });
+
+test('bounded checkout request reader preserves valid streamed UTF-8 and releases an incomplete stream',async()=>{
+ const {limitedText}=await import('../server/limited-request-body.mjs');
+ const encoder=new TextEncoder(),expected='retiro en Requínoa';
+ const sample=encoder.encode(expected),split=sample.indexOf(0xc3)+1;
+ const good=new Request('https://fixture.invalid',{method:'POST',duplex:'half',body:new ReadableStream({start(c){c.enqueue(sample.slice(0,split));c.enqueue(sample.slice(split));c.close();}})});
+ assert.equal(await limitedText(good,sample.byteLength),expected);
+ let cancelled=false;
+ const late=new Request('https://fixture.invalid',{method:'POST',duplex:'half',body:new ReadableStream({cancel(){cancelled=true;}})});
+ assert.equal(await limitedText(late,256,10),null);assert.equal(cancelled,true);
+});
+
+test('checkout endpoints handle bounded inputs before attempting external service calls',async()=>{
+ const {createCustomerPayments}=await import('../server/customer-payment.mjs');
+ let calls=0;
+ const handler=createCustomerPayments({fetcher:async()=>{calls++;throw Error('Unexpected outbound connection');},env:{CAMICAT_CHECKOUT_LEDGER_KEY:key,CAMICAT_WEBPAY_PROD_API_KEY:'fixture-api-key',CAMICAT_WEBPAY_PROD_COMMERCE_CODE:'597000000000'}});
+ const opt=body=>({method:'POST',headers:{Origin:'https://www.camicat.cl'},body});
+ const url='https://www.camicat.cl/api/';
+ assert.equal((await handler.status(new Request(url+'checkout-status',opt('{')))).status,400);
+ assert.equal((await handler.start(new Request(url+'checkout-pay',opt('{')))).status,400);
+ assert.equal((await handler.status(new Request(url+'checkout-status',opt('á'.repeat(129))))).status,400);
+ assert.equal((await handler.start(new Request(url+'checkout-pay',opt('a'.repeat(513))))).status,400);
+ assert.equal((await handler.finish(new Request(url+'checkout-return?order=CP'+'a'.repeat(20),opt('a'.repeat(4097))))).status,400);
+ assert.equal(calls,0);
+});
