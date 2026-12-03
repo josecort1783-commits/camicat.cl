@@ -348,3 +348,34 @@ test('galería permite ordenar las vistas y conserva el nuevo orden al volver a 
  assert.deepEqual(values(),[before[1],before[0]]);
  b.dom.window.close();
 });
+
+test('refreshing a stale catalog lets staff export, keeps the draft on cancel or connection failure, and never publishes',async()=>{
+ const m=await import('../src/model.js');
+ const products=m.normalizeSeed(JSON.parse(readFileSync('tests/fixtures/legacy-catalog.json','utf8')));
+ const edited=structuredClone(products);
+ edited.find(p=>p.id==='flor-dorada').name='Borrador sintético';
+ const key='camicat-admin-v1-cloud-test-member',draft={revision:2,products:edited};
+ let writes=0;
+ const fresh={products,revision:3,updated_at:'2026-12-03T08:00:00Z'};
+ const cloud={access:{id:'test-member',panelLabel:'Equipo de prueba'},current:fresh,publish(){writes++;throw Error('No se debe publicar');}};
+ const b=await setup({[key]:JSON.stringify(draft)},cloud,true),{$,w}=b;try{
+  assert.equal($('#cloudDraftNotice').hidden,false);
+  let backup,filename;
+  w.URL.createObjectURL=blob=>{backup=new Promise(resolve=>{const reader=new w.FileReader();reader.onload=()=>resolve(JSON.parse(reader.result));reader.readAsText(blob);});return 'blob:fixture';};w.URL.revokeObjectURL=()=>{};
+  w.HTMLAnchorElement.prototype.click=function(){filename=this.download;};
+  $('#exportCloudDraft').click();
+  assert.equal(filename,'camicat-borrador-catalogo.json');
+  assert.deepEqual((await backup).products,edited);
+  w.confirm=()=>false;await $('#reloadCloud').onclick();
+  assert.deepEqual(JSON.parse(w.localStorage.getItem(key)),draft);
+  w.confirm=()=>true;cloud.access=null;await $('#reloadCloud').onclick();
+  assert.match($('#toast').textContent,/Tu sesión terminó/);
+  assert.deepEqual(JSON.parse(w.localStorage.getItem(key)),draft);
+  assert.match($('[data-id="flor-dorada"] h3').textContent,/Borrador sintético/);
+  cloud.access={id:'test-member',panelLabel:'Equipo de prueba'};await $('#reloadCloud').onclick();
+  assert.equal(JSON.parse(w.localStorage.getItem(key)),null);
+  assert.equal($('#cloudDraftNotice').hidden,true);
+  assert.equal($('[data-id="flor-dorada"] h3').textContent,products.find(p=>p.id==='flor-dorada').name);
+  assert.equal(writes,0);
+ }finally{b.dom.window.close();}
+});
