@@ -1,0 +1,60 @@
+/* Catalogue: a consistent matte and a quieter purchase hierarchy. */
+:root[data-jewel-scene] body #coleccion #products {
+  --catalog-tile: #faf9f3; --catalog-matte: #e5e7de; --catalog-edge: #d5dccf;
+  --catalog-gutter: clamp(9px, 1.25vw, 16px);
+}
+:root[data-jewel-scene=light] body #coleccion #products { --catalog-tile: #fffefa; --catalog-matte: #e9ece4; }
+:root[data-jewel-scene=christmas] body #coleccion #products { --catalog-tile: var(--collection-paper); --catalog-matte: var(--collection-sage); }
+:root[data-jewel-scene] body #coleccion #products:not(.list-mode) .product-card {
+  align-self: stretch; background: var(--catalog-tile); border: 1px solid var(--catalog-edge);
+  border-radius: 13px; transition: border-color .16s ease; min-width: 0;
+}
+:root[data-jewel-scene] body #coleccion #products .product-card .product-image {
+  background: var(--catalog-matte); border: 0; border-radius: 11px;
+}
+:root[data-jewel-scene] body #coleccion #products:not(.list-mode) .product-card .product-image { aspect-ratio: 3 / 4; border-radius: 12px 12px 0 0; }
+:root[data-jewel-scene] body #coleccion #products .product-card .product-view { background: var(--catalog-matte); }
+:root[data-jewel-scene] body #coleccion #products .product-card .product-view img {
+  /* A contained asset preserves the complete piece, including in shared photos. */
+  object-fit: contain !important; transform: none !important; object-position: center !important;
+}
+:root[data-jewel-scene] body #coleccion #products:not(.list-mode) .product-meta {
+  padding: 12px var(--catalog-gutter) 10px; gap: 5px; min-width: 0; grid-template-columns: minmax(0, 1fr);
+}
+:root[data-jewel-scene] body #coleccion #products .catalog-category {
+  font-size: .68rem; font-weight: 680; letter-spacing: .095em; text-transform: uppercase;
+}
+:root[data-jewel-scene] body #coleccion #products .product-meta h3 {
+  margin: 0; line-height: 1.22; font-size: clamp(1rem, 1.45vw, 1.23rem);
+  letter-spacing: -.018em; font-weight: 650; min-width: 0;
+}
+:root[data-jewel-scene] body #coleccion #products:not(.list-mode) .product-meta h3 { min-block-size: 2.44em; }
+:root[data-jewel-scene] body #coleccion #products .product-meta h3 button { font: inherit; letter-spacing: inherit; overflow-wrap: anywhere; }
+:root[data-jewel-scene] body #coleccion #products .product-meta > b {
+  font-size: clamp(.83rem, 1.32vw, 1rem); font-weight: 670; line-height: 1.28;
+  white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+:root[data-jewel-scene] body #coleccion #products .catalog-variants,
+:root[data-jewel-scene] body #coleccion #products .catalog-variant-caption { max-width: 100%; min-width: 0; }
+:root[data-jewel-scene] body #coleccion #products .catalog-variant-caption { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+:root[data-jewel-scene] body #coleccion #products:not(.list-mode) .product-card .quick-add {
+  width: calc(100% - var(--catalog-gutter) * 2); min-height: 44px;
+  margin: auto var(--catalog-gutter) var(--catalog-gutter); padding: 5px 6px;
+  background: #edf2e9; border: 1px solid #c5d1c2; color: #314d39;
+  border-radius: 8px; font-weight: 650; box-shadow: none;
+}
+:root[data-jewel-scene] body #coleccion #products:not(.list-mode) .product-card .quick-add:disabled { background: #f1f1e9; color: #536254; }
+:root[data-jewel-scene] body #coleccion #products:not(.list-mode) .product-card :is(.quick-add[data-just-added],.quick-add:not(:disabled):hover) { background: #dce8d8; color: #23412e; }
+@media (max-width: 650px) {
+  :root[data-jewel-scene] body #coleccion #products:not(.list-mode) .product-meta { padding-block: 9px 8px; gap: 4px; }
+  :root[data-jewel-scene] body #coleccion #products .catalog-category { font-size: .64rem; }
+}
+:root[data-jewel-scene] body #coleccion #products:not(.list-mode) .product-card:has(> .compare-toggle) .quick-add { margin-block-end: 1px; }
+:root[data-jewel-scene] body #coleccion #products:not(.list-mode) .product-card > .compare-toggle {
+  align-self: center; justify-content: center; min-height: 44px; margin: 0; padding: 0 7px; font-size: .75rem; color: #526656;
+}
+
+/* Two archived photos have baked-in letterboxing. Remove only the known bands. */
+:root[data-jewel-scene] body #coleccion #products .product-card .product-view img:is([src$="/pieza-09.webp"],[src$="/pieza-92.webp"]) {
+  transform: scale(1.247) !important;
+}

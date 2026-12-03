@@ -32,12 +32,12 @@ function canAdd(id){
  if((cart[id]||0)>=limit){toast(limit===1?'Ya tienes la única unidad disponible.':`Ya tienes el máximo de ${limit} unidades de esta pieza.`);return false;}
  return true;
 }
-function add(id,quantity=1){
+function add(id,quantity=1,{notify=true}={}){
  const p=products.find(p=>p.id===id),remaining=quantityLimit(p)-(cart[id]||0);
  if(!Number.isSafeInteger(quantity)||quantity<1||!canAdd(id))return false;
  if(quantity>remaining){toast('Revisa cuántas unidades quedan disponibles para tu selección.');return false;}
  cart[id]=(cart[id]||0)+quantity;persistCart();window.CamicatMeasurement?.product('cart_add',p.id,p.productType==='Anillos'?'Anillos':p.category);
- toast(`${quantity===1?p.name+' se agregó':quantity+' unidades se agregaron'} a tu selección${p.price===0?' para cotizar':''}`);return true;
+ if(notify)toast(`${quantity===1?p.name+' se agregó':quantity+' unidades se agregaron'} a tu selección${p.price===0?' para cotizar':''}`);return true;
 }
 const catalogCategory=p=>p.productType==='Anillos'?'Anillos':p.category;
 const normalizeCatalogText=value=>String(value).toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -266,13 +266,12 @@ function showProduct(id){
     <p class="detail-price" aria-live="polite"><span class="detail-price-value"></span><span class="detail-price-tag" hidden>Referencial</span></p>
     ${variantControls(p,options,'detail')}
     ${knownStone?`<p class="detail-stone"></p>`:options.length<2&&variantLabel(p.colorName)?`<p class="detail-stone">Color: ${escapeHtml(variantLabel(p.colorName))}</p>`:''}
-    <p class="detail-stock" aria-live="polite"></p>
     <p class="detail-note" hidden></p>
     <p class="detail-known-facts" hidden></p>
-    <div class="detail-order-note"></div>
+    <p class="detail-stock" aria-live="polite"></p>
     <div class="detail-purchase">
      <div class="detail-quantity" role="group" aria-labelledby="detailQuantityLabel">
-      <span id="detailQuantityLabel">Cantidad</span>
+      <span id="detailQuantityLabel">Unidades</span>
       <div class="detail-stepper">
        <button type="button" id="detailQtyLess" aria-label="Quitar una unidad">−</button>
        <output id="detailQuantity" aria-live="polite">1</output>
@@ -282,6 +281,7 @@ function showProduct(id){
      <button type="button" class="button full" id="detailAdd"></button>
      <p class="detail-quantity-note" hidden></p>
     </div>
+    <div class="detail-order-note"></div>
     <div class="detail-links" role="group" aria-label="Consultar o compartir esta pieza">
      <a id="detailContact" href="" target="_blank" rel="noopener" aria-label="Consultar por WhatsApp">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.7 7.4L4 20l1.1-3.7a8.5 8.5 0 1 1 15.4-4.8Z"/><path d="M8.5 12h7m-7-3h5"/></svg><span>WhatsApp</span>
@@ -334,7 +334,11 @@ function showProduct(id){
  quantityNote.textContent=remaining?'':'Ya tienes el máximo de esta pieza en tu selección.';
  addButton.disabled=sold||remaining===0;
  addButton.textContent=sold?'Agotado':p.price===0?'Añadir a cotización':'Agregar al carrito';
- addButton.onclick=()=>{if(!add(id,quantity))return;dialog.close();openDialog('#cartDialog');};
+ addButton.onclick=()=>{
+  if(!add(id,quantity,{notify:false}))return;
+  dialog.close();openDialog('#cartDialog');
+  $('#cartAddFeedback').textContent=`${quantity===1?'1 unidad añadida':quantity+' unidades añadidas'} ${p.price===0?'a tu cotización':'al carrito'}.`;
+ };
  const caption=detail.querySelector('.catalog-variant-caption strong');
  if(caption)caption.textContent=variantLabel(p.colorName);
  detail.querySelectorAll('[data-detail-variant]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.detailVariant===id)));
@@ -399,8 +403,9 @@ function renderCart(){
  if(typeof renderCheckoutTotals==='function')renderCheckoutTotals();
 }
 function restoreCartControl(id,selector){const row=$$('[data-cart-item]').find(el=>el.dataset.cartItem===id);const control=row?.querySelector(selector);if(control&&!control.disabled)control.focus({preventScroll:true});else row?.querySelector('[data-cart-quantity]')?.focus({preventScroll:true});}
-function announceCart(){const count=cartEntries().reduce((sum,p)=>sum+p.qty,0);$('#cartLiveStatus').textContent=`${count} ${count===1?'pieza':'piezas'} en tu selección. ${cartNeedsQuote()?'Precio por confirmar.':`Total de productos: ${$('#cartTotal').textContent}.`}`;}
+function announceCart(){$('#cartAddFeedback').textContent='';const count=cartEntries().reduce((sum,p)=>sum+p.qty,0);$('#cartLiveStatus').textContent=`${count} ${count===1?'pieza':'piezas'} en tu selección. ${cartNeedsQuote()?'Precio por confirmar.':`Total de productos: ${$('#cartTotal').textContent}.`}`;}
 $('#cartOpen').onclick=()=>{renderCart();openDialog('#cartDialog')};
+$('#cartDialog').addEventListener('close',()=>{$('#cartAddFeedback').textContent='';});
 $('#cartItems').onclick=event=>{
  const button=event.target.closest('button');if(!button)return;
  if(button.dataset.qty){const id=button.dataset.qty,limit=quantityLimit(products.find(p=>p.id===id));if(!limit)return;cart[id]=Math.max(1,Math.min(limit,cart[id]+Number(button.dataset.step)));persistCart();restoreCartControl(id,`[data-step="${button.dataset.step}"]`);announceCart();}

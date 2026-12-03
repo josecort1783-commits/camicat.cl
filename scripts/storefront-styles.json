@@ -47,5 +47,7 @@
   "/purchase-journey.css",
   "/catalog-mobile-finish.css",
   "/catalog-vitrine.css",
-  "product-detail-polish.css"
+  "product-detail-polish.css",
+  "art-catalog.css",
+  "art-cart.css"
 ]

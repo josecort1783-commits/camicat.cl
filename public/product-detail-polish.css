@@ -104,3 +104,21 @@
   #productDialog .detail-compact .detail-copy {padding: 0 3px 4px; gap: 8px;}
   #productDialog .detail-compact .detail-copy h2 {font-size: clamp(1.45rem, 6vw, 2rem); text-wrap: pretty;}
 }
+
+/* Editorial finish: preserve focus on the offer before the delivery details. */
+#productDialog .detail-compact .detail-copy {padding-block-start: 25px; gap: 10px;}
+#productDialog .detail-compact .detail-copy h2 {line-height: 1.1; font-weight: 550;}
+#productDialog .detail-compact .detail-price {font-variant-numeric: tabular-nums;}
+#productDialog .detail-compact .catalog-variant-caption {
+  white-space: normal; overflow: visible; text-overflow: clip;
+  line-height: 1.3; overflow-wrap: anywhere;
+}
+#productDialog .detail-compact .detail-order-note {
+  font-size: .8rem; padding-block: 8px 0; margin-block-start: 2px;
+}
+#productDialog .detail-links #shareStatus:not(:empty) {
+  padding-inline: 5px; color: #294b34;
+}
+@media(max-width:660px) {
+  #productDialog .detail-compact .detail-copy {padding-block-start: 0; gap: 8px;}
+}
