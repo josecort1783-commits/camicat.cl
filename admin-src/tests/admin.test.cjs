@@ -379,3 +379,20 @@ test('refreshing a stale catalog lets staff export, keeps the draft on cancel or
   assert.equal(writes,0);
  }finally{b.dom.window.close();}
 });
+
+test('el título separa acceso sin sesión, recuperación, panel conectado y cierre',async()=>{
+ const m=await import('../src/model.js');
+ const products=m.normalizeSeed(JSON.parse(readFileSync('tests/fixtures/legacy-catalog.json','utf8')));
+ const unlocked=await setup({}, {access:{id:'test-member',panelLabel:'Equipo de prueba'},current:{products,revision:3,updated_at:'2026-12-03T08:00:00Z'}},true);
+ const locked=await setup({},null,true);
+ try {
+  locked.$('#staffLogin').click();assert.equal(locked.$('#connectionTitle').textContent,'Iniciar sesión');
+  locked.$('#staffReset').click();assert.match(locked.$('#connectionTitle').textContent,/recupera tu contraseña/);
+  locked.$('#staffBackLogin').click();assert.equal(locked.$('#connectionTitle').textContent,'Iniciar sesión');
+  unlocked.$('#mobileConnection').click();
+  assert.equal(unlocked.$('#connectionTitle').textContent,'Conexión de la tienda');
+  assert.equal(unlocked.$('#connectedPanel').hidden,false);assert.equal(unlocked.$('#loginForm').hidden,true);
+  await unlocked.$('#logout').onclick();unlocked.$('#staffLogin').click();
+  assert.equal(unlocked.$('#connectionTitle').textContent,'Iniciar sesión');assert.equal(unlocked.$('#connectedPanel').hidden,true);
+ }finally{unlocked.dom.window.close();locked.dom.window.close();}
+});
