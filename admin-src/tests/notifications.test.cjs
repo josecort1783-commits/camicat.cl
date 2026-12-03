@@ -27,10 +27,11 @@ test('panel avisa nuevos pedidos sin borrar lo que se está editando y se limpia
  try{
   w.setInterval=f=>{tick=f;return 1;};w.clearInterval=()=>{};
   w.eval(readFileSync('../public/orders-common.js','utf8'));
-  w.CamicatOrders.request=async action=>{calls++;return action==='staff-alerts'?{needsResponse:2,mailConfigured:false}:{orders:[{...order,created_at:'2026-11-20T12:00:00Z',mail_status:'pending'}],actor:{audit:false},needsResponse:1,mailConfigured:false,notifications:[{order_id:order.id,kind:'owner_request',state:'pending'}]};};
+  w.CamicatOrders.request=async action=>{calls++;return action==='staff-alerts'?{needsResponse:2,mailConfigured:false}:{orders:[{...order,items:[{quantity:1,name:'Anillo enrejado · Rosado',groupName:'Anillos enrejados',colorName:'Rosado'},{quantity:2,name:'Flor de cristal',groupName:'Aros de flor',colorName:'Lila'}],created_at:'2026-11-20T12:00:00Z',mail_status:'pending'}],actor:{audit:false},needsResponse:1,mailConfigured:false,notifications:[{order_id:order.id,kind:'owner_request',state:'pending'}]};};
   w.eval(readFileSync('src/orders.js','utf8').replace('export function createOrders','window.createOrders=function'));
   const ui=w.createOrders({auth:{getSession:async()=>({data:{session:{access_token:'test'}}})}});ui.connect({id:'staff'});await new Promise(r=>setTimeout(r,10));
   const d=w.document;assert.equal(d.getElementById('staffOrderNotice').hidden,false);assert.match(d.getElementById('staffMailStatus').textContent,/pendientes de configuración/);
+  assert.equal([...d.querySelectorAll('#staffOrdersList dt')].find(e=>e.textContent==='Selección').nextElementSibling.textContent,'1 × Anillo enrejado · Rosado · 2 × Flor de cristal · Lila');
   const input=d.querySelector('#staffOrdersList textarea');input.value='No perder este borrador';await tick();
   assert.equal(d.querySelector('#staffOrdersList textarea'),input);assert.equal(input.value,'No perder este borrador');assert.match(d.getElementById('staffOrderNotice').textContent,/2 solicitudes/);
   ui.connect(null);assert.equal(d.getElementById('staffOrderNotice').hidden,true);assert.equal(d.getElementById('staffOrdersList').children.length,0);

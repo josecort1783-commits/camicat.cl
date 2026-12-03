@@ -61,7 +61,7 @@ function renderCheckoutTotals(){
  $('#cartApplyWelcome').hidden=welcomeApplied;$('#cartRemoveWelcome').hidden=!welcomeApplied;
  $('#cartBenefitText').textContent=welcomeApplied?`Tu bienvenida: ahorras ${money(p.discount)}.`:'Un detalle de bienvenida para ti.';
  $('#cartDeliveryTotal').textContent=checkoutShippingLabel(shipping);
- $('#cartDeliveryNote').textContent=shipping===null?'Rancagua y Machalí: '+money(4000)+'. Otras comunas: costo a confirmar antes de pagar.':shipping>0?(quoting?'Despacho local: '+money(shipping)+'.':'El despacho local está incluido en el total.'):'Retiro gratis en Requínoa. Coordina el punto y el horario con Camicat.';
+ $('#cartDeliveryNote').textContent=shipping===null?'Rancagua y Machalí: '+money(4000)+(quoting?'. Para otras comunas, Camicat confirma el valor por WhatsApp.':'. Otras comunas: costo a confirmar antes de pagar.'):shipping>0?(quoting?'Despacho local: '+money(shipping)+'.':'El despacho local está incluido en el total.'):'Retiro gratis en Requínoa. Coordina el punto y el horario con Camicat.';
  $$('.cart-delivery-buttons button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.cartDelivery===deliveryMode())));
  $('#cartIsGift').checked=$('#isGift').checked;
  $('.cart-price-note').hidden=quoting;

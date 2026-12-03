@@ -29,10 +29,16 @@ export function createOrders(client){
   for(const b of document.querySelectorAll('[data-order-filter]'))b.setAttribute('aria-pressed',String(b.dataset.orderFilter===filter));
   if(!shown.length)$('staffOrdersList').append(node('p','No hay solicitudes en esta vista.'));
  }
+ function lineName(item){
+  const label=item.name?.trim()||item.groupName?.trim()||'Pieza',color=item.colorName?.trim();
+  if(!color)return label;
+  const words=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').match(/[a-z0-9]+/g)?.join(' ')||'';
+  return (' '+words(label)+' ').includes(' '+words(color)+' ')?label:label+' · '+color;
+ }
  function card(o){
   const item=node('details'),dl=node('dl');item.className='order-item';item.open=o.public_number===focusCode;
   item.append(node('summary',o.public_number+' · '+(A.states[o.status]||o.status)),dl);
-  const pairs=[['Tipo',o.kind==='catalogo'?'Catálogo':'Joya personalizada'],['Cliente',o.customer_name],['Correo del cliente',o.customer_email],['Teléfono',o.customer_phone],['Dirección',[o.shipping_address?.street,o.shipping_address?.apartment].filter(Boolean).join(', ')],['Pago',o.payment_status==='paid'?'Pagado con Webpay':o.payment_status==='pending'?'Pago iniciado · pendiente de aprobación':'Pendiente de pago'],['Recibido',A.date(o.created_at)],['Entrega',o.delivery==='retiro'?'Retiro en Requínoa':o.delivery==='envio'?[o.commune,o.region].filter(Boolean).join(', '):'Por definir'],['Selección',o.items.map(x=>x.quantity+' × '+[x.name,x.groupName,x.colorName].filter(Boolean).join(' / ')).join(' · ')],['Solicitud',o.note],['Subtotal referencial',o.estimate===null?'':A.money(o.estimate)],['Total acordado',o.total===null?'':A.money(o.total)],['Correo',o.mail_status==='sent'?'Aceptado por el servicio de correo':o.mail_status==='failed'?'Falló el envío':'No confirmado'],['Último aviso',o.next_step],['Seguimiento',o.tracking]];
+  const pairs=[['Tipo',o.kind==='catalogo'?'Catálogo':'Joya personalizada'],['Cliente',o.customer_name],['Correo del cliente',o.customer_email],['Teléfono',o.customer_phone],['Dirección',[o.shipping_address?.street,o.shipping_address?.apartment].filter(Boolean).join(', ')],['Pago',o.payment_status==='paid'?'Pagado con Webpay':o.payment_status==='pending'?'Pago iniciado · pendiente de aprobación':'Pendiente de pago'],['Recibido',A.date(o.created_at)],['Entrega',o.delivery==='retiro'?'Retiro en Requínoa':o.delivery==='envio'?[o.commune,o.region].filter(Boolean).join(', '):'Por definir'],['Selección',o.items.map(x=>x.quantity+' × '+lineName(x)).join(' · ')],['Solicitud',o.note],['Subtotal referencial',o.estimate===null?'':A.money(o.estimate)],['Total acordado',o.total===null?'':A.money(o.total)],['Correo',o.mail_status==='sent'?'Aceptado por el servicio de correo':o.mail_status==='failed'?'Falló el envío':'No confirmado'],['Último aviso',o.next_step],['Seguimiento',o.tracking]];
   for(const [k,v] of pairs)if(v)dl.append(node('dt',k),node('dd',v));
   const notes=notifications.filter(n=>n.order_id===o.id);
   if(notes.length){

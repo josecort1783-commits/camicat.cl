@@ -112,3 +112,33 @@ test('discloses fallback and allows a manual immediate retry without losing cart
   assert.equal(calls,2);assert.equal($('#catalogConnectionNote').hidden,true);
  }finally{dom.window.close();}
 });
+
+test('recently viewed uses the same category as the catalog and keeps the selected color',()=>{
+ const {dom,$,load}=fixture();try{
+  load('app.js');load('catalog-companion.js');
+  $('[data-card-variant="taller-anillo-azul"]').click();
+  $('[data-view="taller-anillo-azul"]').click();
+  $('#productDialog').close();
+  const recent=$('[data-recent-view="taller-anillo-azul"]');
+  assert.equal(recent.querySelector('small').textContent,'Anillos');
+  recent.click();
+  assert.equal($('#productDetail').dataset.productId,'taller-anillo-azul');
+ }finally{dom.window.close();}
+});
+
+test('agenda avoids a repeated place without suppressing a distinct address or the date',async()=>{
+ const {dom,w,$,load}=fixture();try{
+  load('app.js');
+  $('#encuentranos').dataset.agendaOnline='true';
+  w.fetch=async()=>({ok:true,json:async()=>[
+   {name:'Machalí',location:' Machalí ',starts_on:null,hours:''},
+   {name:'Feria de joyas',location:'Plaza de Requínoa',starts_on:'2026-12-10',hours:'16:00'}
+  ]});
+  load('agenda.js');await tick();
+  assert.equal($('#agendaTeaser').textContent,'Machalí');
+  const cards=$('#agendaCards').querySelectorAll('article');
+  assert.equal(cards[0].textContent.match(/Machalí/g)?.length,1);
+  assert.match(cards[1].textContent,/Plaza de Requínoa/);
+  assert.equal(cards[1].querySelector('time').dateTime,'2026-12-10');
+ }finally{dom.window.close();}
+});

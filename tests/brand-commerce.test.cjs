@@ -126,6 +126,7 @@ test('cotizar sin precio muestra el flujo correcto y solo indica un cargo de env
   assert.equal($('cartQuoteDestination').hidden,true);assert.equal($('cartJourney').hidden,true);
   assert.equal($('cartSubtotalRow').hidden,true);assert.equal($('cartGrandTotal').hidden,true);assert.equal($('checkout').hidden,true);
   assert.match(text(),/Retiro en Requínoa/);
+  assert.match($('cartQuoteNotice').textContent,/No se hará ningún cobro/);
   d.querySelector('[data-cart-delivery="envio"]').click();
   assert.equal($('cartQuoteDestination').hidden,false);assert.match(text(),/indicar comuna.*valor por confirmar/);
   for(const city of ['Rancagua','Machalí']){
@@ -135,6 +136,7 @@ test('cotizar sin precio muestra el flujo correcto y solo indica un cargo de env
   }
   select.value='otra';select.dispatchEvent(new w.Event('change'));assert.equal($('cartQuoteOtherLabel').hidden,false);
   $('cartQuoteOther').value='Curicó';$('cartQuoteOther').dispatchEvent(new w.Event('input'));
+  assert.match($('cartDeliveryNote').textContent,/confirma el valor por WhatsApp/);
   assert.match(text(),/Despacho a Curicó: valor por confirmar/);assert.doesNotMatch(text(),/4.000/);
   d.querySelector('[data-cart-delivery="retiro"]').click();assert.doesNotMatch(text(),/Curicó/);
  }finally{w.close();}
