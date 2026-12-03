@@ -9,13 +9,14 @@ import { renderSeo } from '../server/catalog-seo.mjs';
 const base={id:'aro-azul',name:'Aros de flor azul',category:'Aros',visible:true,available:true,stock:null,price:0,referencePrice:12000,image:'assets/taller/pieza-31.webp',groupName:'Aros de flor',colorName:'Azul',description:'Hechos a mano en Requínoa.'};
 const rows=[base,{...base,id:'aro-verde',name:'Aros de flor verde',colorName:'Verde'},{...base,id:'anillo-rayado',name:'Anillo rayado',category:'Otros',productType:'Anillos',groupName:'',colorName:'',referencePrice:15000},{...base,id:'collar-oculto',category:'Collares',visible:false}];
 const render=path=>renderSeo(path,()=>rows);
+const route=html=>html.match(/rel="canonical" href="https:\/\/www\.camicat\.cl(\/pieza\/modelo-[a-f0-9]{24})"/)[1];
 const schema=html=>JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])['@graph'];
 
 test('SSR category contains real anchors, one family, a breadcrumb, canonical and active navigation without JavaScript',async()=>{
  const {status,body}=await render('/categoria/aros');
  assert.equal(status,200);
  assert.match(body,/<h1>Aros hechos a mano<\/h1>/);
- assert.match(body,/<a href="\/pieza\/aro-azul">/);
+ assert.match(body,/<a href="\/pieza\/modelo-[a-f0-9]{24}">/);
  assert.doesNotMatch(body,/aro-verde|\/categoria\/pulseras|\/categoria\/collares/);
  assert.match(body,/rel="canonical" href="https:\/\/www\.camicat\.cl\/categoria\/aros"/);
  assert.match(body,/href="\/\?categoria=Aros#coleccion"/);
@@ -31,7 +32,7 @@ test('exact colour route has native product CTA, canonical group and no structur
  assert.match(body,/<h1>Aros de flor verde<\/h1>/);
  assert.match(body,/referencial/);
  assert.match(body,/href="\/\?categoria=Aros&amp;pieza=aro-verde#coleccion"/);
- assert.match(body,/rel="canonical" href="https:\/\/www\.camicat\.cl\/pieza\/aro-azul"/);
+ const master=route(body);
  assert.match(body,/href="\/pieza\/aro-verde" aria-current="page">Verde/);
  assert.match(body,/property="og:url" content="https:\/\/www\.camicat\.cl\/pieza\/aro-verde"/);
  assert.match(body,/property="og:image" content="https:\/\/www\.camicat\.cl\/assets\/taller\/pieza-31\.webp"/);
@@ -42,22 +43,25 @@ test('exact colour route has native product CTA, canonical group and no structur
  const group=schema(body)[1];
  assert.equal(group['@type'],'ProductGroup');
  assert.equal(group.productGroupID,'aros%7Caros%20de%20flor');
- assert.equal(group.url,'https://www.camicat.cl/pieza/aro-azul');
+ assert.equal(group.url,'https://www.camicat.cl'+master);
  assert.deepEqual(group.variesBy,['https://schema.org/color']);
  assert.equal(group.hasVariant.length,2);
  assert.equal(group.hasVariant[1].color,'Verde');
  assert.equal(group.hasVariant[1].isVariantOf['@id'],group['@id']);
  assert.ok(group.hasVariant.every(v=>v.offers===undefined));
- const otherGroup=schema((await render('/pieza/aro-azul')).body)[1];
+ const masterPage=await render(master);
+ assert.equal(masterPage.status,200);
+ assert.equal(route(masterPage.body),master);
+ const otherGroup=schema(masterPage.body)[1];
  assert.deepEqual(group,otherGroup);
- assert.equal(schema((await renderSeo('/pieza/aro-azul',()=>[{...base,price:12000,stock:2}])).body)[1].offers.price,12000);
+ assert.equal(schema((await renderSeo('/pieza/aro-azul',()=>[{...base,price:12000,stock:2}])).body)[1].hasVariant[0].offers.price,12000);
 });
 
 test('sitemap canonical-only, private and empty categories genuinely 404; outage returns retryable 503',async()=>{
  const {status,headers,body}=await render('/sitemap-catalogo.xml');
  assert.equal(status,200);
  assert.match(headers['Content-Type'],/^application\/xml/);
- assert.match(body,/pieza\/aro-azul/);
+ assert.match(body,/pieza\/modelo-[a-f0-9]{24}/);
  assert.match(body,/categoria\/anillos/);
  assert.doesNotMatch(body,/aro-verde|pulseras|collar-oculto|admin|pedidos|pagar/);
  for(const path of ['/categoria/pulseras','/pieza/collar-oculto','/categoria/inventada','/pieza/desconocida']){
@@ -76,7 +80,7 @@ test('renderer escapes display and JSON-LD fields and does not fetch off-site pr
  assert.equal(result.status,200);
  assert.match(result.body,/&lt;b&gt;nuevos&lt;\/b&gt;/);
  assert.match(result.body,/Texto &lt;\/script&gt; y &amp; marca/);
- assert.equal(schema(result.body)[1].description,'Texto </script> y & marca');
+ assert.equal(schema(result.body)[1].hasVariant[0].description,'Texto </script> y & marca');
  assert.equal((await renderSeo('/pieza/aro-azul',()=>[{...base,image:'https://example.com/p.jpg'}])).status,503);
 });
 test('HTTP adapter serves mapped routes/HEAD with correct content type and rejects unsupported methods',async t=>{
@@ -124,4 +128,52 @@ test('HTTP adapter serves mapped routes/HEAD with correct content type and rejec
  const alias=await fetch(home+'/index.html?pieza=aro-verde',{redirect:'manual'});
  assert.equal(alias.status,308);
  assert.equal(alias.headers.get('location'),'/?pieza=aro-verde');
+});
+
+test('published canonical survives earlier SKU, sold-out or retired main colour; retired variant redirects only while its design lives',async()=>{
+ const blue={...base,id:'taller-anillo-azul',name:'Anillo enrejado azul',productType:'Anillos',groupName:'Anillos enrejados',colorName:'Azul'};
+ const pink={...blue,id:'taller-anillo-rosado',name:'Anillo enrejado rosado',colorName:'Rosado'};
+ const earlier={...blue,id:'anillo-almendra',name:'Anillo enrejado almendra',colorName:'Almendra'};
+ const greenPath='/pieza/taller-anillo-verde', canonical='/pieza/taller-anillo-azul';
+ for(const state of [[blue,pink],[earlier,pink,blue],[{...blue,stock:0,available:false},pink],[pink],[earlier,pink,{...blue,visible:false}]]){
+  const load=()=>state;
+  const group=await renderSeo(canonical,load);
+  assert.equal(group.status,200);
+  assert.equal(schema(group.body)[1].url,'https://www.camicat.cl'+canonical);
+  const exact=await renderSeo('/pieza/taller-anillo-rosado',load);
+  assert.match(exact.body,/rel="canonical" href="https:\/\/www\.camicat\.cl\/pieza\/taller-anillo-azul"/);
+  const category=await renderSeo('/categoria/anillos',load);
+  assert.match(category.body,/href="\/pieza\/taller-anillo-azul"/);
+  const sitemap=await renderSeo('/sitemap-catalogo.xml',load);
+  assert.match(sitemap.body,/pieza\/taller-anillo-azul<\/loc>/);
+  assert.doesNotMatch(sitemap.body,/pieza\/(?:anillo-almendra|taller-anillo-rosado)<\/loc>/);
+  assert.equal((await renderSeo(greenPath,load)).headers.Location,canonical);
+  assert.equal((await renderSeo(greenPath,load)).status,308);
+  if(!state.some(p=>p.id===blue.id&&p.visible)){
+   assert.match(group.body,/El color anterior de este enlace ya no está publicado/);
+   assert.ok(!schema(group.body)[1].hasVariant.some(v=>v.sku===blue.id));
+  }
+ }
+ const empty=await renderSeo(greenPath,()=>[]);
+ assert.equal(empty.status,404);
+ assert.equal(empty.headers.Location,undefined);
+ const restored=await renderSeo(greenPath,()=>[blue,{...blue,id:'taller-anillo-verde',colorName:'Verde'}]);
+ assert.equal(restored.status,200);
+ const renamed=await renderSeo(canonical,()=>[{...pink,groupName:'Nuevos anillos enrejados'}]);
+ assert.equal(schema(renamed.body)[1].productGroupID,'anillos%7Canillos%20enrejados');
+ assert.equal(renamed.status,200);
+});
+
+test('new design routes do not depend on SKU order or availability; unknown removed colours are 404',async()=>{
+ const original=await render('/pieza/aro-azul');
+ const design=route(original.body);
+ for(const load of [()=>[rows[1]],()=>[rows[1],{...base,id:'aro-amarillo'}],()=>[{...rows[1],available:false,stock:0}]]){
+  const group=await renderSeo(design,load);
+  assert.equal(group.status,200);
+  assert.equal(route(group.body),design);
+  assert.equal(route((await renderSeo('/pieza/aro-verde',load)).body),design);
+ }
+ assert.equal((await renderSeo('/pieza/aro-azul',()=>[rows[1]])).status,404);
+ const none=await renderSeo(design,()=>[]);
+ assert.equal(none.status,404);
 });

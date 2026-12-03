@@ -12,4 +12,4 @@ jobs:
           node-version: 24
       - run: npm ci --prefix admin-src
       - run: npm test --prefix admin-src
-      - run: NODE_PATH=./admin-src/node_modules node --test tests/*.test.cjs
+      - run: NODE_PATH=./admin-src/node_modules node --test tests/*.test.cjs tests/*.test.mjs

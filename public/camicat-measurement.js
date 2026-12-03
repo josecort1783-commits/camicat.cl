@@ -1,30 +1,40 @@
 'use strict';
 (() => {
  const boot=document.currentScript;
- const path=location.pathname;
- if(boot?.dataset.measurementProvider!=='vercel'||path!=='/')return;
+ const path=location.pathname.replace(/\/$/,'')||'/';
+ const mode=boot?.dataset.measurementProvider;
+ if(mode!=='vercel'&&mode!=='vercel-pages')return;
  const prefKey='camicat-analytics-choice-v1';
  const optedOut=()=>navigator.globalPrivacyControl===true;
  const productEvents=new Set(['jewelry_view','variant_select','cart_add']);
  const categories=new Set(['Aros','Collares','Pulseras','Anillos','Otros']);
+ const publicRoute=/^\/(categoria|pieza)\/[a-z][a-z0-9-]{1,98}$/;
+ const skuRE=/^[a-z][a-z0-9-]{1,98}$/;
+ const {measurementPath,measurementCategory,measurementSku,measurementScript}=boot.dataset;
+ if(path!=='/'&&(!publicRoute.test(path)||path!==measurementPath||!categories.has(measurementCategory)))return;
+ if(path.startsWith('/pieza/')&&!skuRE.test(measurementSku||''))return;
+ // Only a dashboard-supplied, same-origin script can replace the supported legacy path.
+ const scriptPath=measurementScript||'/_vercel/insights/script.js';
+ if(!/^\/(?:[a-zA-Z0-9_-]+\/){1,4}script\.js$/.test(scriptPath))return;
  const requestStages=new Set(['quote_requested','checkout_ready']);
  const requestKinds=new Set(['catalogo','personalizada']);
- let localChoice='',sdk=null,catalogSeen=false,observer=null;
+ let localChoice='',sdk=null,catalogSeen=false,landingSeen=false,bridgeSeen=false,observer=null;
+ const briefReferrerPaths=['/joyas-de-alambre-requinoa.html','/joyas-personalizadas.html','/aros-de-alambre.html'];
  const referrerSafe=()=>{
   if(!document.referrer)return true;
   try{
    const url=new URL(document.referrer);
-   return !url.username&&!url.password&&!url.search&&!url.hash&&(url.pathname==='/'||url.origin===location.origin&&['/joyas-de-alambre-requinoa.html','/joyas-personalizadas.html','/aros-de-alambre.html'].includes(url.pathname));
+   return /^https?:$/.test(url.protocol)&&!url.username&&!url.password&&!url.search&&!url.hash&&(url.pathname==='/'||url.origin===location.origin&&(briefReferrerPaths.includes(url.pathname)||publicRoute.test(url.pathname)));
   }catch{return false;}
  };
  function choice(){try{return localChoice||localStorage.getItem(prefKey)||'';}catch{return localChoice;}}
  function consent(){return !optedOut()&&choice()==='yes'&&referrerSafe();}
  function beforeSend(event){
-  if(!consent()||location.pathname!=='/'||!event?.url)return null;
+  if(!consent()||!event?.url||(mode==='vercel-pages'&&event.type!=='pageview'))return null;
   try{
    const url=new URL(event.url,location.origin);
-   if(url.origin!==location.origin||url.pathname!=='/')return null;
-   return {...event,url:location.origin+'/'};
+   if(url.origin!==location.origin||(url.pathname.replace(/\/$/,'')||'/')!==path)return null;
+   return {...event,url:location.origin+path};
   }catch{return null;}
  }
  function recordCatalog(){
@@ -47,18 +57,27 @@
   window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};
   window.va('beforeSend',beforeSend);
   sdk=document.createElement('script');
-  sdk.src='/_vercel/insights/script.js';sdk.defer=true;sdk.referrerPolicy='no-referrer';
-  sdk.addEventListener('error',()=>{sdk.remove();sdk=null;window.vaq=[];});
+  sdk.src=scriptPath;sdk.defer=true;sdk.referrerPolicy='no-referrer';
+  sdk.addEventListener('error',()=>{sdk.remove();sdk=null;landingSeen=false;catalogSeen=false;observer?.disconnect();observer=null;window.vaq=[];});
   document.head.append(sdk);
-  watchCatalog();
+  if(path==='/')watchCatalog();
+  else if(!landingSeen){
+   landingSeen=true;
+   if(path.startsWith('/categoria/'))track('category_open',{category:measurementCategory});
+   else track('jewelry_view',{sku:measurementSku,category:measurementCategory});
+  }
  }
  function track(name,data){
-  if(!sdk||!consent())return;
+  if(mode!=='vercel'||!sdk||!consent())return;
   try{window.va?.('event',{name,data});}catch{/* Metrics never affect shopping. */}
  }
  window.CamicatMeasurement=Object.freeze({
   product(event,sku,category){
-   if(!productEvents.has(event)||typeof sku!=='string'||!/^[-a-z0-9]{2,99}$/.test(sku)||!categories.has(category))return;
+   if(!productEvents.has(event)||typeof sku!=='string'||!skuRE.test(sku)||!categories.has(category))return;
+   // Following “Ver esta pieza” opens a previously counted standalone SKU in the shop.
+   if(!bridgeSeen&&event==='jewelry_view'&&path==='/'&&new URLSearchParams(location.search).get('pieza')===sku&&document.referrer===location.origin+'/pieza/'+sku){
+    bridgeSeen=true;return;
+   }
    track(event,{sku,category});
   },
   category(category){
