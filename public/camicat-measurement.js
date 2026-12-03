@@ -76,7 +76,7 @@
   title.textContent='Privacidad y medición';
   description.textContent='Si aceptas, usamos Vercel para medir qué joyas se miran y cómo se usa la tienda. No enviamos nombres, correos, direcciones, pagos ni enlaces privados. Puedes comprar igual sin aceptar.';
   status.setAttribute('role','status');
-  yes.type=no.type='button';yes.className=no.className='text-link';
+  yes.type=no.type='button';yes.className=no.className='button';
   yes.textContent='Aceptar medición';no.textContent='No medir';
   const update=()=>{
    const current=choice(),blocked=optedOut();
