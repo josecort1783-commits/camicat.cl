@@ -282,7 +282,16 @@ function showProduct(id){
      <button type="button" class="button full" id="detailAdd"></button>
      <p class="detail-quantity-note" hidden></p>
     </div>
-    <div class="detail-links"><a id="detailContact" href="" target="_blank" rel="noopener">Consultar por WhatsApp</a><div class="detail-share-slot"></div></div>
+    <div class="detail-links" role="group" aria-label="Consultar o compartir esta pieza">
+     <a id="detailContact" href="" target="_blank" rel="noopener" aria-label="Consultar por WhatsApp">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.7 7.4L4 20l1.1-3.7a8.5 8.5 0 1 1 15.4-4.8Z"/><path d="M8.5 12h7m-7-3h5"/></svg><span>WhatsApp</span>
+     </a>
+     <button type="button" id="sharePiece">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg><span>Copiar enlace</span>
+     </button>
+     <p id="shareStatus" role="status"></p>
+     <div id="shareFallback" hidden><label for="shareUrl">Enlace de esta pieza</label><input id="shareUrl" type="text" readonly></div>
+    </div>
    </div>
   </div>`;
   detailFamily=family;

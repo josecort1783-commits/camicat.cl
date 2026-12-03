@@ -83,23 +83,23 @@
   try{localStorage.setItem(KEY+recentKey,JSON.stringify(recent));}catch{/* Browsing still works without local storage. */}
  }
  function addShare(id){
-  const target=$('#productDetail .detail-share-slot');
-  if(!target)return;
-  target.replaceChildren();
-  target.insertAdjacentHTML('beforeend',`<div class="detail-share"><button type="button" class="companion-text" id="sharePiece">${uiIcon('arrow-up-right')} Copiar enlace</button><p id="shareStatus" role="status"></p><div id="shareFallback" hidden><label for="shareUrl">Enlace de esta pieza</label><input id="shareUrl" type="text" readonly></div></div>`);
-  const shareUrl=new URL('/pieza/'+encodeURIComponent(id),window.location.origin);
-  const button=$('#sharePiece');
-  button.addEventListener('click',async()=>{
+  const button=$('#productDetail #sharePiece'),status=$('#productDetail #shareStatus');
+  const fallback=$('#productDetail #shareFallback'),input=$('#productDetail #shareUrl');
+  if(!button||!status||!fallback||!input)return;
+  const url=new URL('/pieza/'+encodeURIComponent(id),window.location.origin).href;
+  status.textContent='';fallback.hidden=true;input.value='';
+  const copy=async()=>{
    try{
-    await navigator.clipboard.writeText(shareUrl.href);
-    if(button.isConnected)$('#shareStatus').textContent='Enlace copiado.';
+    await navigator.clipboard.writeText(url);
+    if(!button.isConnected||button.onclick!==copy)return;
+    fallback.hidden=true;status.textContent='Enlace copiado.';
    }catch{
-    if(!button.isConnected)return;
-    $('#shareFallback').hidden=false;
-    $('#shareStatus').textContent='Selecciona el enlace para copiarlo.';
-    const input=$('#shareUrl');input.value=shareUrl.href;input.focus();input.select();
+    if(!button.isConnected||button.onclick!==copy)return;
+    fallback.hidden=false;status.textContent='Selecciona el enlace para copiarlo.';
+    input.value=url;input.focus();input.select();
    }
-  });
+  };
+  button.onclick=copy;
  }
  function tryDeepLink(){
   if(!deepPending||document.querySelector('dialog[open]'))return;

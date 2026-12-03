@@ -164,3 +164,24 @@ test('copy link shares the exact selected colour in its crawlable product page',
   assert.equal($('#shareUrl').value,'https://www.camicat.cl/pieza/taller-anillo-azul');
  }finally{dom.window.close();}
 });
+
+test('product secondary actions stay together and do not display outdated copy feedback on color change',async()=>{
+ const {dom,w,d,$,load}=fixture();
+ try{
+  let finish;
+  Object.defineProperty(w.navigator,'clipboard',{value:{writeText:()=>new Promise(resolve=>{finish=resolve;})}});
+  load('app.js');load('catalog-companion.js');
+  $('[data-view="taller-anillo-rosado"]').click();
+  const group=$('.detail-links'),whatsapp=$('#detailContact'),copy=$('#sharePiece');
+  assert.equal(group.getAttribute('aria-label'),'Consultar o compartir esta pieza');
+  assert.equal(whatsapp.parentElement,group);
+  assert.equal(copy.parentElement,group);
+  copy.click();
+  $('[data-detail-variant="taller-anillo-azul"]').click();
+  assert.equal($('#sharePiece'),copy);
+  assert.match(new URL(whatsapp.href).searchParams.get('text'),/taller-anillo-azul/);
+  finish();await tick();
+  assert.equal($('#shareStatus').textContent,'');
+  assert.equal($('#shareFallback').hidden,true);
+ }finally{dom.window.close();}
+});

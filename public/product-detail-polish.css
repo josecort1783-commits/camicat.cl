@@ -68,8 +68,34 @@
 #productDialog .detail-compact #detailAdd {width: 100%; margin: 0; padding: 8px; border-radius: 10px; line-height: 1.15;}
 #productDialog .detail-quantity[hidden] + #detailAdd {grid-column: 1 / -1;}
 #productDialog .detail-quantity-note {grid-column: 1 / -1; margin: 0; font-size: .78rem; line-height: 1.35;}
-#productDialog .detail-compact .detail-links {gap: 0 16px;}
-#productDialog .detail-compact .detail-links :is(a,button) {font-weight: 600;}
+#productDialog .detail-compact .detail-links {
+  position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px;
+  padding: 7px; border-radius: 12px; border: 1px solid #74857444;
+  background: color-mix(in srgb, var(--cream) 88%, #829581);
+}
+#productDialog .detail-compact .detail-links :is(#detailContact,#sharePiece) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 0; height: auto; min-height: 44px; align-self: stretch; margin: 0; padding: 5px 7px; border-radius: 8px; border: 1px solid #75867582;
+  font: inherit; font-size: .8rem; font-weight: 650; line-height: 1.15;
+  text-align: center; text-decoration: none; cursor: pointer;
+  color: #2d4634; background: #f7f8f3;
+}
+#productDialog .detail-compact .detail-links #detailContact {
+  background: #e6eee2; border-color: #65816782; color: #244632;
+}
+#productDialog .detail-links :is(#detailContact,#sharePiece):focus-visible {outline: 2px solid #365d45; outline-offset: 2px;}
+#productDialog .detail-links :is(#detailContact,#sharePiece) svg {
+  width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+#productDialog .detail-links :is(#shareStatus,#shareFallback) {grid-column: 1 / -1; margin: 0; font-size: .8rem;}
+#productDialog .detail-links #shareStatus:empty {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);}
+#productDialog .detail-links #shareFallback label {display: block;}
+#productDialog .detail-links #shareUrl {display: block; min-width: 0; width: 100%; font: inherit; padding: 8px;}
+@media (hover: hover) {
+  #productDialog .detail-compact .detail-links #detailContact:hover {background: #d9e8d5;}
+  #productDialog .detail-compact .detail-links #sharePiece:hover {background: #e9eee6;}
+}
 #productDialog :is(.detail-price-tag,.detail-quantity,.detail-quantity-note)[hidden] {display: none;}
 @media (max-width: 660px) {
   #productDialog.product-dialog {width: calc(100% - 16px); max-height: 93dvh; padding: 12px; border-radius: 18px;}
