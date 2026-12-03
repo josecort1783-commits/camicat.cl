@@ -87,13 +87,8 @@ function catalogArrivalDate(p){
  return Number.isFinite(utc.valueOf())&&utc.toISOString().startsWith(date+'T')?utc.valueOf():0;
 }
 const isCompactCatalogPhoto=src=>typeof src==='string'&&src.replace(/^\//,'')==='assets/taller/pieza-31.webp';
-const compactPhotoSizes='(max-width: 430px) calc(100vw - 68px), 810px';
-const compactPhotoSources='/assets/taller/pieza-31-648.webp 648w, /assets/taller/pieza-31.webp 810w';
-function syncCompactCatalogPhoto(img,src){
- if(isCompactCatalogPhoto(src)){
-  if(!img.hasAttribute('srcset')){img.sizes=compactPhotoSizes;img.srcset=compactPhotoSources;}
- }else if(img.hasAttribute('srcset')){img.removeAttribute('srcset');img.removeAttribute('sizes');}
-}
+const compactPhotoFallback='/assets/taller/pieza-31-648.webp';
+const catalogPhotoSrc=src=>isCompactCatalogPhoto(src)?compactPhotoFallback:src;
 const CATALOG_BATCH=16;
 let catalogLimit=CATALOG_BATCH,lastCatalogQuery='',lastCatalogMarkup=null;
 function favorite(id){
@@ -164,7 +159,7 @@ function renderProducts({appendFrom=0}={}){
   const name=escapeHtml(p.name),id=escapeHtml(p.id),saved=favoriteIds.has(p.id),available=quantityLimit(p)>0,consult=p.price===0;const f=p.photoFrame;const frame=f&&[f.x,f.y,f.zoom].every(Number.isFinite)&&f.x>=0&&f.x<=100&&f.y>=0&&f.y<=100&&f.zoom>=1&&f.zoom<=2?` style="object-position:${f.x}% ${f.y}%;transform:scale(${f.zoom});transform-origin:${f.x}% ${f.y}%"`:'';
   const reference=defaults.find(item=>item.id===p.id&&item.image===p.image);
   const photoAlt=[p.imageAlt,reference?.imageAlt].find(value=>typeof value==='string'&&value.trim()&&value.length<=160)||p.name+' de Camicat';
-  return `<article class="product-card"><div class="product-image"><button type="button" class="product-view" data-view="${id}" aria-label="Ver pieza: ${name}"><img src="${p.image}"${isCompactCatalogPhoto(p.image)?` srcset="${compactPhotoSources}" sizes="${compactPhotoSizes}"`:''}${frame} alt="${escapeHtml(photoAlt)}" loading="lazy" decoding="async" width="360" height="640"><span class="catalog-view-label" aria-hidden="true">Ver pieza ${uiIcon('arrow-up-right')}</span></button>${available?'':'<span class="catalog-sold">Agotado</span>'}<button type="button" class="favorite ${saved?'saved':''}" data-fav="${id}" aria-label="${saved?'Quitar de':'Agregar a'} favoritos: ${name}" aria-pressed="${saved}">${uiIcon('heart',saved)}</button></div><div class="product-meta"><span class="catalog-category">${escapeHtml(catalogCategory(p))}</span><h3><button type="button" data-view="${id}">${title}</button></h3><b>${p.price>0?money(p.price):priceReference(p)?quotePriceLabel(p):'Consultar precio'}</b>${variantControls(p,group,'card',families.get(key))}</div><button type="button" class="quick-add" data-add="${id}" aria-label="${available?consult?`Cotizar ${name}`:`Agregar ${name} al carrito`:`${name} agotado`}" ${available?'':'disabled'}>${available?uiIcon('plus')+(consult?' Cotizar':' Agregar'):'Agotado'}</button></article>`;
+  return `<article class="product-card"><div class="product-image"><button type="button" class="product-view" data-view="${id}" aria-label="Ver pieza: ${name}"><img src="${catalogPhotoSrc(p.image)}"${frame} alt="${escapeHtml(photoAlt)}" loading="lazy" decoding="async" width="360" height="640"><span class="catalog-view-label" aria-hidden="true">Ver pieza ${uiIcon('arrow-up-right')}</span></button>${available?'':'<span class="catalog-sold">Agotado</span>'}<button type="button" class="favorite ${saved?'saved':''}" data-fav="${id}" aria-label="${saved?'Quitar de':'Agregar a'} favoritos: ${name}" aria-pressed="${saved}">${uiIcon('heart',saved)}</button></div><div class="product-meta"><span class="catalog-category">${escapeHtml(catalogCategory(p))}</span><h3><button type="button" data-view="${id}">${title}</button></h3><b>${p.price>0?money(p.price):priceReference(p)?quotePriceLabel(p):'Consultar precio'}</b>${variantControls(p,group,'card',families.get(key))}</div><button type="button" class="quick-add" data-add="${id}" aria-label="${available?consult?`Cotizar ${name}`:`Agregar ${name} al carrito`:`${name} agotado`}" ${available?'':'disabled'}>${available?uiIcon('plus')+(consult?' Cotizar':' Agregar'):'Agotado'}</button></article>`;
  }).join('');
  // Keep decoded images, controls and focus when rendered results have not changed.
  if(canAppend){
@@ -199,8 +194,8 @@ function selectCatalogVariant(p,card){
  photo.style.transformOrigin=photo.style.objectPosition;
  photo.style.transform=frame?'scale('+f.zoom+')':'';
  photo.alt=typeof p.imageAlt==='string'&&p.imageAlt.length<=160?p.imageAlt:name+' de Camicat';
- syncCompactCatalogPhoto(photo,p.image);
- if(photo.getAttribute('src')!==p.image)photo.src=p.image;
+ const photoSrc=catalogPhotoSrc(p.image);
+ if(photo.getAttribute('src')!==photoSrc)photo.src=photoSrc;
  const view=card.querySelector('.product-view');view.dataset.view=id;view.setAttribute('aria-label','Ver pieza: '+name);
  card.querySelector('h3 button').dataset.view=id;
  const fav=card.querySelector('[data-fav]');fav.dataset.fav=id;fav.classList.toggle('saved',saved);

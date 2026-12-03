@@ -1,13 +1,18 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),{readFileSync}=require('node:fs'),{JSDOM}=require('jsdom');
 const shop=readFileSync('public/index.html','utf8');
-test('la portada usa la foto original sin un control de zoom aparte',()=>{
+test('la portada comparte una sola versión optimizada de la foto original',()=>{
  const dom=new JSDOM(shop),d=dom.window.document;
  const picture=d.querySelector('#atelierFeaturedImage');
  assert.equal(picture.closest('button').id,'atelierFeatured');
  const seed=JSON.parse(d.querySelector('#catalogSeed').textContent);
  const piece=seed.find(p=>p.id===picture.closest('button').dataset.feature);
- assert.equal(picture.getAttribute('src'),'assets/taller/pieza-31.webp');
- assert.equal(piece.image,picture.getAttribute('src'));
+ assert.equal(picture.getAttribute('src'),'/assets/taller/pieza-31-648.webp');
+ assert.equal(picture.getAttribute('srcset'),null);
+ assert.equal(d.querySelector('#products img').getAttribute('src'),picture.getAttribute('src'));
+ assert.equal(piece.image,'assets/taller/pieza-31.webp');
+ assert.equal(picture.getAttribute('width'),'360');
+ assert.equal(picture.getAttribute('height'),'640');
+ assert.ok(readFileSync('public'+picture.getAttribute('src')).length<readFileSync('public/'+piece.image).length);
  assert.equal(d.querySelector('#atelierPieceName').textContent,piece.name);
  assert.match(d.querySelector('#atelierFeatured').getAttribute('aria-label'),/Ver/);
  assert.equal(d.querySelector('#atelierMagnify,[src*="international-atelier.js"]'),null);
