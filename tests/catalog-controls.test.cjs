@@ -35,3 +35,16 @@ test('loading more pieces preserves every previously painted catalogue card',()=
   assert.equal(d.activeElement.closest('.product-card'),grid.children[16]);
  }finally{dom.window.close();}
 });
+
+test('an equivalent search keeps the loaded catalog and existing card nodes',()=>{
+ const dom=new JSDOM(readFileSync('public/index.html','utf8'),{url:'https://www.camicat.cl/',runScripts:'outside-only'}),w=dom.window,d=w.document;
+ try{
+  w.structuredClone=structuredClone;w.eval(readFileSync('public/app.js','utf8'));
+  const grid=d.querySelector('#products'),search=d.querySelector('#search');
+  d.querySelector('#catalogMore').click();const before=[...grid.children];assert.ok(before.length>16);
+  search.value='   ';search.dispatchEvent(new w.Event('input'));
+  assert.equal(grid.children.length,before.length);assert.ok(before.every((card,index)=>grid.children[index]===card));
+  search.value='zz-no-result-zz';search.dispatchEvent(new w.Event('input'));assert.equal(grid.children.length,0);assert.equal(d.querySelector('#empty').hidden,false);
+  search.value='';search.dispatchEvent(new w.Event('input'));assert.equal(grid.children.length,16);
+ }finally{w.close();}
+});

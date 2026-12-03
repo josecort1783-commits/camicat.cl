@@ -4,12 +4,29 @@
   "outputDirectory": "public",
   "redirects": [
     {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
       "source": "/admin/",
       "destination": "/admin",
       "permanent": true
     }
   ],
   "rewrites": [
+    {
+      "source": "/categoria/:slug",
+      "destination": "/api/catalog-seo?kind=categoria&slug=:slug"
+    },
+    {
+      "source": "/pieza/:slug",
+      "destination": "/api/catalog-seo?kind=pieza&slug=:slug"
+    },
+    {
+      "source": "/sitemap-catalogo.xml",
+      "destination": "/api/catalog-seo?kind=sitemap"
+    },
     {
       "source": "/admin",
       "destination": "/admin/index.html"
@@ -24,6 +41,15 @@
     }
   ],
   "headers": [
+    {
+      "source": "/api/catalog-seo",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [

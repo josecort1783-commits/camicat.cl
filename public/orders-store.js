@@ -2,6 +2,7 @@
 (()=>{
  const A=window.CamicatOrders,$=id=>document.getElementById(id);
  const dialog=$('orderRequestDialog'),form=$('requestReceiptForm'),done=$('requestReceiptDone'),status=$('requestReceiptStatus');
+ const measured=new Set();
  let draft=null,submitting=false,lastKey='',lastDraft=null;
  function open(order,automatic=false){
   const key=JSON.stringify(order);
@@ -30,7 +31,12 @@
   try{
    const {order,emailStatus}=await A.request('create',{...draft,name:$('requestReceiptName').value,email:$('requestReceiptEmail').value,consent:$('receiptConsent').checked});
    const link='/pagar.html#'+t,saved=keep&&A.remember(t,order);
-   if(draft.kind==='catalogo'&&order.status==='confirmado'&&order.payment_status!=='paid'){location.assign(link);return;}
+   const readyForCheckout=draft.kind==='catalogo'&&order.status==='confirmado'&&order.payment_status!=='paid';
+   if(order.payment_status!=='paid'&&!measured.has(draft.requestId)){
+    measured.add(draft.requestId);
+    window.CamicatMeasurement?.request(readyForCheckout?'checkout_ready':'quote_requested',draft.kind);
+   }
+   if(readyForCheckout){location.assign(link);return;}
    form.hidden=true;done.hidden=false;$('requestReceiptTitle').textContent=draft.kind==='personalizada'?'Gracias. Revisaremos tu idea.':'Gracias. Ya tenemos tu pedido.';
    $('receiptNumber').textContent=order.public_number;
    $('receiptNextStep').textContent=order.status==='confirmado'?'Tu total ya está confirmado. Continúa al pago seguro con Webpay. Después de pagar se habilitará el seguimiento de tu pedido.':'El siguiente paso es el pago. Camicat confirmará disponibilidad y el total final, incluida la entrega. Después podrás pagar con Webpay y ver el seguimiento de preparación.';

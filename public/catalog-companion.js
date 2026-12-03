@@ -87,8 +87,7 @@
   if(!target)return;
   target.replaceChildren();
   target.insertAdjacentHTML('beforeend',`<div class="detail-share"><button type="button" class="companion-text" id="sharePiece">${uiIcon('arrow-up-right')} Copiar enlace</button><p id="shareStatus" role="status"></p><div id="shareFallback" hidden><label for="shareUrl">Enlace de esta pieza</label><input id="shareUrl" type="text" readonly></div></div>`);
-  const shareUrl=new URL(window.location.pathname,window.location.origin);
-  shareUrl.searchParams.set('pieza',id);shareUrl.hash='coleccion';
+  const shareUrl=new URL('/pieza/'+encodeURIComponent(id),window.location.origin);
   const button=$('#sharePiece');
   button.addEventListener('click',async()=>{
    try{

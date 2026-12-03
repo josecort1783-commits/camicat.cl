@@ -32,7 +32,7 @@ function canAdd(id){
  if((cart[id]||0)>=limit){toast(limit===1?'Ya tienes la única unidad disponible.':`Ya tienes el máximo de ${limit} unidades de esta pieza.`);return false;}
  return true;
 }
-function add(id){if(!canAdd(id))return false;const p=products.find(p=>p.id===id);cart[id]=(cart[id]||0)+1;persistCart();toast(`${p.name} se agregó a tu selección${p.price===0?' para cotizar':''}`);return true;}
+function add(id){if(!canAdd(id))return false;const p=products.find(p=>p.id===id);cart[id]=(cart[id]||0)+1;persistCart();window.CamicatMeasurement?.product('cart_add',p.id,p.productType==='Anillos'?'Anillos':p.category);toast(`${p.name} se agregó a tu selección${p.price===0?' para cotizar':''}`);return true;}
 const catalogCategory=p=>p.productType==='Anillos'?'Anillos':p.category;
 const normalizeCatalogText=value=>String(value).toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 // A visual family never replaces a sellable SKU: price, photo, cart and stock
@@ -86,8 +86,16 @@ function catalogArrivalDate(p){
  const utc=new Date(date+'T00:00:00Z');
  return Number.isFinite(utc.valueOf())&&utc.toISOString().startsWith(date+'T')?utc.valueOf():0;
 }
+const isCompactCatalogPhoto=src=>typeof src==='string'&&src.replace(/^\//,'')==='assets/taller/pieza-31.webp';
+const compactPhotoSizes='(max-width: 430px) calc(100vw - 68px), 810px';
+const compactPhotoSources='/assets/taller/pieza-31-648.webp 648w, /assets/taller/pieza-31.webp 810w';
+function syncCompactCatalogPhoto(img,src){
+ if(isCompactCatalogPhoto(src)){
+  if(!img.hasAttribute('srcset')){img.sizes=compactPhotoSizes;img.srcset=compactPhotoSources;}
+ }else if(img.hasAttribute('srcset')){img.removeAttribute('srcset');img.removeAttribute('sizes');}
+}
 const CATALOG_BATCH=16;
-let catalogLimit=CATALOG_BATCH,lastCatalogQuery='';
+let catalogLimit=CATALOG_BATCH,lastCatalogQuery='',lastCatalogMarkup=null;
 function favorite(id){
  const restoreFocus=document.activeElement?.dataset.fav===id;
  favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];write('-favorites',favorites);renderProducts();
@@ -99,9 +107,9 @@ function resetCatalogFilters(){
 function renderProducts({appendFrom=0}={}){
  const hasPublishedPrice=products.some(p=>p.price>0&&quantityLimit(p)>0);
  $$('[data-sale-promotion]').forEach(el=>{el.hidden=!hasPublishedPrice;});
- const query=JSON.stringify([filter,search,sort,maxPrice,availableOnly]);
- if(query!==lastCatalogQuery){catalogLimit=CATALOG_BATCH;lastCatalogQuery=query;}
  const words=normalizeCatalogText(search).trim().split(/\s+/).filter(Boolean);
+ const query=JSON.stringify([filter,words,sort,maxPrice,availableOnly]);
+ if(query!==lastCatalogQuery){catalogLimit=CATALOG_BATCH;lastCatalogQuery=query;}
  const favoriteIds=new Set(favorites);
  const families=catalogFamilies(products);
  const counts=new Map([['Todos',families.size],['Favoritos',0]]);
@@ -156,9 +164,15 @@ function renderProducts({appendFrom=0}={}){
   const name=escapeHtml(p.name),id=escapeHtml(p.id),saved=favoriteIds.has(p.id),available=quantityLimit(p)>0,consult=p.price===0;const f=p.photoFrame;const frame=f&&[f.x,f.y,f.zoom].every(Number.isFinite)&&f.x>=0&&f.x<=100&&f.y>=0&&f.y<=100&&f.zoom>=1&&f.zoom<=2?` style="object-position:${f.x}% ${f.y}%;transform:scale(${f.zoom});transform-origin:${f.x}% ${f.y}%"`:'';
   const reference=defaults.find(item=>item.id===p.id&&item.image===p.image);
   const photoAlt=[p.imageAlt,reference?.imageAlt].find(value=>typeof value==='string'&&value.trim()&&value.length<=160)||p.name+' de Camicat';
-  return `<article class="product-card"><div class="product-image"><button type="button" class="product-view" data-view="${id}" aria-label="Ver pieza: ${name}"><img src="${p.image}"${frame} alt="${escapeHtml(photoAlt)}" loading="lazy" decoding="async" width="360" height="640"><span class="catalog-view-label" aria-hidden="true">Ver pieza ${uiIcon('arrow-up-right')}</span></button>${available?'':'<span class="catalog-sold">Agotado</span>'}<button type="button" class="favorite ${saved?'saved':''}" data-fav="${id}" aria-label="${saved?'Quitar de':'Agregar a'} favoritos: ${name}" aria-pressed="${saved}">${uiIcon('heart',saved)}</button></div><div class="product-meta"><span class="catalog-category">${escapeHtml(catalogCategory(p))}</span><h3><button type="button" data-view="${id}">${title}</button></h3><b>${p.price>0?money(p.price):priceReference(p)?quotePriceLabel(p):'Consultar precio'}</b>${variantControls(p,group,'card',families.get(key))}</div><button type="button" class="quick-add" data-add="${id}" aria-label="${available?consult?`Cotizar ${name}`:`Agregar ${name} al carrito`:`${name} agotado`}" ${available?'':'disabled'}>${available?uiIcon('plus')+(consult?' Cotizar':' Agregar'):'Agotado'}</button></article>`;
+  return `<article class="product-card"><div class="product-image"><button type="button" class="product-view" data-view="${id}" aria-label="Ver pieza: ${name}"><img src="${p.image}"${isCompactCatalogPhoto(p.image)?` srcset="${compactPhotoSources}" sizes="${compactPhotoSizes}"`:''}${frame} alt="${escapeHtml(photoAlt)}" loading="lazy" decoding="async" width="360" height="640"><span class="catalog-view-label" aria-hidden="true">Ver pieza ${uiIcon('arrow-up-right')}</span></button>${available?'':'<span class="catalog-sold">Agotado</span>'}<button type="button" class="favorite ${saved?'saved':''}" data-fav="${id}" aria-label="${saved?'Quitar de':'Agregar a'} favoritos: ${name}" aria-pressed="${saved}">${uiIcon('heart',saved)}</button></div><div class="product-meta"><span class="catalog-category">${escapeHtml(catalogCategory(p))}</span><h3><button type="button" data-view="${id}">${title}</button></h3><b>${p.price>0?money(p.price):priceReference(p)?quotePriceLabel(p):'Consultar precio'}</b>${variantControls(p,group,'card',families.get(key))}</div><button type="button" class="quick-add" data-add="${id}" aria-label="${available?consult?`Cotizar ${name}`:`Agregar ${name} al carrito`:`${name} agotado`}" ${available?'':'disabled'}>${available?uiIcon('plus')+(consult?' Cotizar':' Agregar'):'Agotado'}</button></article>`;
  }).join('');
- if(canAppend)grid.insertAdjacentHTML('beforeend',cards);else grid.innerHTML=cards;
+ // Keep decoded images, controls and focus when rendered results have not changed.
+ if(canAppend){
+  grid.insertAdjacentHTML('beforeend',cards);
+  if(lastCatalogMarkup!==null)lastCatalogMarkup+=cards;
+ }else if(cards!==lastCatalogMarkup){
+  grid.innerHTML=cards;lastCatalogMarkup=cards;
+ }
  $('#resultCount').textContent=`${shownGroups.size} ${shownGroups.size===1?'pieza':'piezas'}`;
  $('#empty').hidden=shownGroups.size!==0;
  $('#catalogEmptyText').textContent=filter==='Favoritos'&&!counts.get('Favoritos')?'Guarda una pieza con el corazón para encontrarla aquí.':'Prueba con otro presupuesto o una nueva búsqueda.';
@@ -175,6 +189,7 @@ function renderHighlights(){
 }
 $('#featureProducts').addEventListener('click',event=>{const button=event.target.closest('[data-feature-view]');if(button)showProduct(button.dataset.featureView);});
 function selectCatalogVariant(p,card){
+ lastCatalogMarkup=null;
  catalogVariantSelection.set(variantKey(p),p.id);
  if(!card)return;
  const {id,name}=p,available=quantityLimit(p)>0,consult=p.price===0,saved=favorites.includes(id);
@@ -184,6 +199,7 @@ function selectCatalogVariant(p,card){
  photo.style.transformOrigin=photo.style.objectPosition;
  photo.style.transform=frame?'scale('+f.zoom+')':'';
  photo.alt=typeof p.imageAlt==='string'&&p.imageAlt.length<=160?p.imageAlt:name+' de Camicat';
+ syncCompactCatalogPhoto(photo,p.image);
  if(photo.getAttribute('src')!==p.image)photo.src=p.image;
  const view=card.querySelector('.product-view');view.dataset.view=id;view.setAttribute('aria-label','Ver pieza: '+name);
  card.querySelector('h3 button').dataset.view=id;
@@ -206,11 +222,12 @@ $('#products').addEventListener('click',e=>{const b=e.target.closest('button');i
   const p=products.find(v=>v.id===b.dataset.cardVariant);
   if(!p||!variantKey(p)||b.getAttribute('aria-pressed')==='true')return;
   selectCatalogVariant(p,b.closest('.product-card'));
+  window.CamicatMeasurement?.product('variant_select',p.id,p.productType==='Anillos'?'Anillos':p.category);
   b.focus({preventScroll:true});
   return;
  }
  if(b.dataset.view)showProduct(b.dataset.view);if(b.dataset.add&&add(b.dataset.add))b.dispatchEvent(new CustomEvent('camicat:added',{bubbles:true}));if(b.dataset.fav)favorite(b.dataset.fav)});
-$('.chips').addEventListener('click',e=>{const button=e.target.closest('[data-filter]');if(button){filter=button.dataset.filter;renderProducts()}});
+$('.chips').addEventListener('click',e=>{const button=e.target.closest('[data-filter]');if(button){const previous=filter;filter=button.dataset.filter;renderProducts();if(previous!==filter)window.CamicatMeasurement?.category(filter);}});
 $('#search').addEventListener('input',e=>{search=e.target.value.toLocaleLowerCase('es');renderProducts()});$('#sort').addEventListener('change',e=>{sort=e.target.value;renderProducts()});$('#clearFilters').onclick=$('#clearCatalogFilters').onclick=resetCatalogFilters;$('#availableOnly').onchange=()=>{availableOnly=$('#availableOnly').checked;renderProducts();};$('#catalogMore').onclick=()=>{const next=catalogLimit;catalogLimit+=CATALOG_BATCH;renderProducts({appendFrom:next});$$('.product-card')[next]?.querySelector('[data-view]')?.focus();};$('#favoritesToggle').onclick=()=>{filter='Favoritos';renderProducts();$('#coleccion').scrollIntoView({behavior:'smooth'})};
 // Optional facts and photos stay separate from the seed price and stock preview.
 function productFacts(p){
@@ -287,6 +304,7 @@ function showProduct(id){
  setDetailPhoto(p,p.image,sameFamily);
  renderProductGallery(p);
  if(!dialog.open)openDialog('#productDialog');
+ if(!sameFamily)window.CamicatMeasurement?.product('jewelry_view',p.id,p.productType==='Anillos'?'Anillos':p.category);
  window.dispatchEvent(new CustomEvent('camicat:product-open',{detail:{id}}));
 }
 $('#productDetail').addEventListener('click',e=>{
@@ -295,6 +313,7 @@ $('#productDetail').addEventListener('click',e=>{
  const p=products.find(v=>v.id===button.dataset.detailVariant);
  if(!p||!variantKey(p))return;
  selectCatalogVariant(p,$(`[data-card-variant="${p.id}"]`)?.closest('.product-card'));showProduct(p.id);
+ window.CamicatMeasurement?.product('variant_select',p.id,p.productType==='Anillos'?'Anillos':p.category);
 });
 function setDetailPhoto(p,source,animate){
  const img=$('#productDetail .detail-photo img'),f=p.photoFrame;

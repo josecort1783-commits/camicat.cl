@@ -9,7 +9,9 @@ function selectAtelierPiece(id,animate=true){const product=products.find(p=>p.id
  const info=Object.hasOwn(atelierShowcases,id)?atelierShowcases[id]:{study:'none',technique:product.category,note:'Una pieza del catálogo Camicat.'};
  const shown=atelierTabs.filter(tab=>!tab.hidden),index=shown.findIndex(tab=>tab.dataset.showcase===id);
  $('.atelier-gallery').dataset.study=info.study;
- const image=$('#atelierFeaturedImage');if(image.getAttribute('src')!==product.image)image.src=product.image;$('#atelierFeaturedImage').alt=product.name+' · fotografía original de Camicat';$('#atelierFeatured').dataset.feature=id;$('#atelierFeatured').setAttribute('aria-label','Ver pieza: '+product.name);$('#atelierPieceName').textContent=product.name;$('#atelierPieceTechnique').textContent=info.technique;$('#atelierPiecePanel').textContent=info.note;$('#atelierPieceNumber').textContent=index<0?'':String(index+1).padStart(2,'0')+' / '+String(shown.length).padStart(2,'0');
+ const image=$('#atelierFeaturedImage');
+ if(typeof syncCompactCatalogPhoto==='function')syncCompactCatalogPhoto(image,product.image);
+ if(image.getAttribute('src')!==product.image)image.src=product.image;$('#atelierFeaturedImage').alt=product.name+' · fotografía original de Camicat';$('#atelierFeatured').dataset.feature=id;$('#atelierFeatured').setAttribute('aria-label','Ver pieza: '+product.name);$('#atelierPieceName').textContent=product.name;$('#atelierPieceTechnique').textContent=info.technique;$('#atelierPiecePanel').textContent=info.note;$('#atelierPieceNumber').textContent=index<0?'':String(index+1).padStart(2,'0')+' / '+String(shown.length).padStart(2,'0');
  atelierTabs.forEach(tab=>{const selected=tab.dataset.showcase===id;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;if(selected){$('#atelierPiecePanel').setAttribute('role','tabpanel');$('#atelierPiecePanel').setAttribute('aria-labelledby',tab.id);}});
  if(index<0){$('#atelierPiecePanel').removeAttribute('aria-labelledby');$('#atelierPiecePanel').removeAttribute('role');}
  // A decoded photograph enters gently; keyboard selection stays immediate.

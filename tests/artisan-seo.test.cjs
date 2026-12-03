@@ -33,6 +33,11 @@ test('las guías y sus fotografías están conectadas; no hay enlaces ni anclas 
    const href=node.getAttribute('href')||node.getAttribute('src');if(!href||href.startsWith('#')||/^(mailto:|tel:|javascript:)/.test(href))continue;
    const url=new URL(href,'https://www.camicat.cl/'+page);if(url.origin!=='https://www.camicat.cl')continue;
    if(url.pathname==='/admin')continue;
+   if(/^\/categoria\/(aros|anillos|collares)$/.test(url.pathname)){
+    const cfg=JSON.parse(fs.readFileSync(path.join(root,'vercel.json'),'utf8'));
+    assert.ok(cfg.rewrites.some(r=>r.source==='/categoria/:slug'&&r.destination.startsWith('/api/catalog-seo?')));
+    continue;
+   }
    const target=url.pathname==='/'?'index.html':url.pathname.slice(1);assert.ok(fs.existsSync(path.join(publicRoot,target)),`${page}: ${href}`);
    if(url.hash&&target.endsWith('.html'))assert.ok(documentFor(target).getElementById(decodeURIComponent(url.hash.slice(1))),`${page}: ${href}`);
   }

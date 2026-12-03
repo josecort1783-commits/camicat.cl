@@ -142,3 +142,25 @@ test('agenda avoids a repeated place without suppressing a distinct address or t
   assert.equal(cards[1].querySelector('time').dateTime,'2026-12-10');
  }finally{dom.window.close();}
 });
+
+test('copy link shares the exact selected colour in its crawlable product page',async()=>{
+ const {dom,w,$,load}=fixture();
+ try{
+  let copied;
+  Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:async url=>{copied=url;}}});
+  load('app.js');load('catalog-companion.js');
+  const first=$('[data-view="taller-anillo-rosado"]');
+  first.click();
+  $('#sharePiece').click();await tick();
+  assert.equal(copied,'https://www.camicat.cl/pieza/taller-anillo-rosado');
+  assert.equal($('#shareStatus').textContent,'Enlace copiado.');
+  $('#productDialog').close();
+  const swatch=$('[data-card-variant="taller-anillo-azul"]');
+  swatch.click();
+  $('[data-view="taller-anillo-azul"]').click();
+  Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('No clipboard');}}});
+  $('#sharePiece').click();await tick();
+  assert.equal($('#shareFallback').hidden,false);
+  assert.equal($('#shareUrl').value,'https://www.camicat.cl/pieza/taller-anillo-azul');
+ }finally{dom.window.close();}
+});
