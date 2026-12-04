@@ -58,3 +58,10 @@
 :root[data-jewel-scene] body #coleccion #products .product-card .product-view img:is([src$="/pieza-09.webp"],[src$="/pieza-92.webp"]) {
   transform: scale(1.247) !important;
 }
+
+/* Order and delivery context without a new banner competing with the photos. */
+#coleccion .shop-title .catalog-how {max-width: 52ch; margin-block: 5px 0; font-size: .84rem; line-height: 1.4;}
+#coleccion .catalog-how[hidden], #guia [data-sale-guide][hidden],
+#agendaCards[hidden], .fair-banner[data-live-agenda][hidden] {display:none !important;}
+#tu-estilo .studio-extra-actions {display: flex; flex-wrap: wrap; gap: 4px 13px; margin-block-start: 10px;}
+#tu-estilo .studio-extra-actions :is(a,button) {display:inline-flex; align-items:center; min-height:44px;}

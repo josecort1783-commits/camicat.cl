@@ -198,3 +198,23 @@ test('shared listing shows delivery and makes quote distinct from a priced produ
  assert.match(fixedPrice.body,/Ver esta pieza en la tienda/);
  assert.doesNotMatch(fixedPrice.body,/cotizar|Cotizar no genera/);
 });
+
+test('the homepage fallback links directly to the exact piece and direct contact does not require JavaScript',async()=>{
+ const text=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ const seed=JSON.parse(text.match(/id="catalogSeed">(.*?)<\/script>/s)[1]);
+ const initial=text.slice(text.indexOf('id="products"'),text.indexOf('id="empty"'));
+ const keys=[...initial.matchAll(/href="\/pieza\/([a-z][a-z0-9-]{1,98})" class="quick-add"/g)].map(m=>m[1]);
+ assert.equal(new Set(keys).size,16);
+ for(const key of keys){
+  const page=await renderSeo('/pieza/'+key,()=>seed);
+  assert.equal(page.status,200,key);
+  const href=page.body.match(/class="quote-direct" href="([^"]+)"/)?.[1];
+  assert.ok(href,key);
+  const url=new URL(href.replace(/&amp;/g,'&'));
+  assert.equal(url.hostname,'wa.me');
+  assert.ok(url.searchParams.get('text').includes('referencia '+key),key);
+  assert.match(page.body,/Cotizar no genera un cobro/);
+ }
+ const paid=await renderSeo('/pieza/aro-azul',()=>[{...base,stock:5,price:12000}]);
+ assert.doesNotMatch(paid.body,/quote-direct/);
+});

@@ -38,6 +38,13 @@ test('las guías y sus fotografías están conectadas; no hay enlaces ni anclas 
     assert.ok(cfg.rewrites.some(r=>r.source==='/categoria/:slug'&&r.destination.startsWith('/api/catalog-seo?')));
     continue;
    }
+   if(/^\/pieza\/[a-z][a-z0-9-]{1,98}$/.test(url.pathname)){
+    const cfg=JSON.parse(fs.readFileSync(path.join(root,'vercel.json'),'utf8'));
+    assert.ok(cfg.rewrites.some(r=>r.source==='/pieza/:slug'&&r.destination.startsWith('/api/catalog-seo?')));
+    const seed=JSON.parse(documentFor('index.html').getElementById('catalogSeed').textContent);
+    assert.ok(seed.some(p=>p.id===url.pathname.split('/').at(-1)&&p.visible===true),href);
+    continue;
+   }
    const target=url.pathname==='/'?'index.html':url.pathname.slice(1);assert.ok(fs.existsSync(path.join(publicRoot,target)),`${page}: ${href}`);
    if(url.hash&&target.endsWith('.html'))assert.ok(documentFor(target).getElementById(decodeURIComponent(url.hash.slice(1))),`${page}: ${href}`);
   }

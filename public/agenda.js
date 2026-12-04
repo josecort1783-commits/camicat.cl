@@ -5,22 +5,32 @@
  const full=new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
  try{
-  const res=await fetch('https://wbqpcunyzvdvhaiduyem.supabase.co/rest/v1/camicat_agenda?select=name,location,starts_on,hours&published=eq.true&order=starts_on.asc.nullslast,name.asc&limit=4',{headers:{apikey:'sb_publishable_cYM7lEnUtR51n2-Gqhv5kQ_TKbRnu_h'},signal:controller.signal});
+  // A feria remains visible until midnight in Chile, not midnight UTC.
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(({type,value})=>[type,value]));
+  const today=parts.year+'-'+parts.month+'-'+parts.day;
+  const params=new URLSearchParams({select:'name,location,starts_on,hours',published:'eq.true',order:'starts_on.asc.nullslast,name.asc',or:'(starts_on.is.null,starts_on.gte.'+today+')',limit:'4'});
+  const res=await fetch('https://wbqpcunyzvdvhaiduyem.supabase.co/rest/v1/camicat_agenda?'+params,{headers:{apikey:'sb_publishable_cYM7lEnUtR51n2-Gqhv5kQ_TKbRnu_h'},signal:controller.signal});
   if(!res.ok)return;
   const rows=await res.json();
   if(!Array.isArray(rows)||rows.length>4||!rows.every(p=>p&&typeof p.name==='string'&&p.name.length<=80&&typeof p.location==='string'&&p.location.length<=130&&typeof p.hours==='string'&&p.hours.length<=55&&(p.starts_on===null||/^\d{4}-\d{2}-\d{2}$/.test(p.starts_on)&&Number.isFinite(+new Date(p.starts_on+'T12:00:00Z')))))return;
-  if(!rows.length)return;
+  const current=rows.filter(entry=>entry.name.trim()&&(entry.starts_on===null||entry.starts_on>=today));
+  if(!current.length)return;
   const locationLabel=entry=>normalizeCatalogText(entry.name.trim())===normalizeCatalogText(entry.location.trim())?'':entry.location.trim();
-  const card=(entry,index)=>{
-   if(!entry)return `<article class="agenda-card agenda-open-slot" aria-hidden="true"><div class="agenda-date"><span>—</span><small>PARADA 0${index+1}</small></div><h3>Por anunciar</h3><p>Lugar y fecha por confirmar</p></article>`;
+  const card=entry=>{
    const date=entry.starts_on?new Date(entry.starts_on+'T12:00:00Z'):null;
    const stamp=date?`<time class="agenda-date" datetime="${entry.starts_on}" aria-label="${escapeHtml(full.format(date))}"><span>${date.getUTCDate()}</span><small>${escapeHtml(month.format(date))} · ${date.getUTCFullYear()}</small></time>`:`<div class="agenda-date agenda-fixed">${uiIcon('pin')}<small>PUNTO FIJO</small></div>`;
    const location=locationLabel(entry);
    return `<article class="agenda-card">${stamp}<h3>${escapeHtml(entry.name)}</h3>${location?`<p>${uiIcon('pin')}${escapeHtml(location)}</p>`:''}${entry.hours?`<p class="agenda-hours">${escapeHtml(entry.hours)}</p>`:''}</article>`;
   };
-  $('#agendaCards').innerHTML=Array.from({length:4},(_,i)=>card(rows[i],i)).join('');
+  $('#agendaCards').innerHTML=current.map(card).join('');
+  $('#agendaCards').hidden=false;
   $('#agendaEmpty').hidden=true;
-  const first=rows[0];
+  const banner=$('[data-live-agenda]');
+  if(banner){
+   banner.dataset.agendaReady='true';
+   banner.hidden=document.documentElement.dataset.camicatView==='mas';
+  }
+  const first=current[0];
   $('#agendaTeaser').textContent=[first.name,first.starts_on?full.format(new Date(first.starts_on+'T12:00:00Z')):null,locationLabel(first)].filter(Boolean).join(' · ');
   document.documentElement.dataset.agendaSource='supabase';
  }catch{/* Keep the existing static agenda when the connection is unavailable. */}

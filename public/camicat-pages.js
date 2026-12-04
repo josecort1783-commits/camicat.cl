@@ -2,14 +2,15 @@
 (()=>{
  const sections=[...document.querySelectorAll('[data-camicat-page]')],switcher=document.querySelector('#siteMenu'),wayfinding=document.querySelector('#pageWayfinding'),label=document.querySelector('#pageCurrentLabel');
  const productDialog=document.querySelector('#productDialog');
- const more=new Set(['mas','destacados','diario','tu-estilo','combinar','guia','regalos','contacto']);
- const allowed=new Set(['','coleccion','personaliza','estudio-3d','encuentranos','nuestra-historia',...more]);const title=document.title;
+ const more=new Set(['mas','destacados','diario','tu-estilo','combinar','guia','regalos','contacto','estudio-3d','encuentranos']);
+ const routeHeading={coleccion:'#catalogTitle',encuentranos:'#fairTitle','estudio-3d':'#threeInviteTitle'};
+ const allowed=new Set(['','coleccion','personaliza','nuestra-historia',...more]);const title=document.title;
  let activeHash=location.hash,restoringProduct=false,restoreFrame=0,knownHistory=history.state;
  if('scrollRestoration' in history)history.scrollRestoration='manual';
- function route(hash,{scroll=true,focus=true,position=null}={}){
+ function route(hash,{scroll=true,focus=true,position=null,focusDestination=false}={}){
   activeHash=hash;
   let id;try{id=decodeURIComponent((hash||'').replace(/^#/,''));}catch{id='';}if(!allowed.has(id))id='';
-  const page=more.has(id)?'mas':'inicio';sections.forEach(section=>section.hidden=section.dataset.camicatPage!==page);document.documentElement.dataset.camicatView=page;
+  const page=more.has(id)?'mas':'inicio';sections.forEach(section=>section.hidden=section.dataset.camicatPage!==page||(section.dataset.liveAgenda!==undefined&&section.dataset.agendaReady!=='true'));document.documentElement.dataset.camicatView=page;
   wayfinding.hidden=page==='inicio';label.textContent='Más de Camicat';label.setAttribute('role','heading');label.setAttribute('aria-level','1');label.tabIndex=-1;
   document.title=page==='inicio'?title:'Más de Camicat · Accesorios artesanales';
   switcher.href=page==='inicio'?'#mas':'#coleccion';switcher.innerHTML=page==='inicio'?'Más de Camicat '+uiIcon('arrow-up-right'):'Volver a la tienda '+uiIcon('arrow-up-right');
@@ -22,6 +23,7 @@
    else window.scrollTo({top:0,behavior:'instant'});
    if(focus&&id==='personaliza')document.querySelector('#customTitle').focus({preventScroll:true});
    else if(page==='mas'&&focus&&id==='mas')label.focus({preventScroll:true});
+   else if(focus&&focusDestination&&routeHeading[id])document.querySelector(routeHeading[id])?.focus({preventScroll:true});
    if(typeof invalidateScrollGeometry==='function')invalidateScrollGeometry();
   });
  }
@@ -29,15 +31,15 @@
   const state={...history.state,camicatY:window.scrollY};
   history.replaceState(state,'');knownHistory=state;
  }
- function go(hash){
+ function go(hash,{focusDestination=false}={}){
   if(location.hash!==hash){
    rememberPosition();history.pushState({},'',hash||location.pathname+location.search);knownHistory=history.state;
   }
-  route(hash);
+  route(hash,{focusDestination});
  }
  document.addEventListener('click',event=>{
   if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-  const anchor=event.target.closest('a[href^="#"]');if(anchor){const hash=anchor.getAttribute('href');let id;try{id=decodeURIComponent(hash.slice(1));}catch{return;}if(allowed.has(id)){event.preventDefault();if(anchor.hasAttribute('data-full-catalog'))document.querySelector('#clearFilters').click();go(hash);return;}}
+  const anchor=event.target.closest('a[href^="#"]');if(anchor){const hash=anchor.getAttribute('href');let id;try{id=decodeURIComponent(hash.slice(1));}catch{return;}if(allowed.has(id)){event.preventDefault();if(anchor.hasAttribute('data-full-catalog'))document.querySelector('#clearFilters').click();go(hash,{focusDestination:true});return;}}
   if(event.target.closest('#favoritesToggle,#mobileFavorites,#giftFind,#emptyExplore,#welcomeApply'))go('#coleccion');
  },true);
  window.addEventListener('camicat:product-open',event=>{

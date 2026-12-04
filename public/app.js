@@ -107,7 +107,9 @@ function resetCatalogFilters(){
 }
 function renderProducts({appendFrom=0}={}){
  const hasPublishedPrice=products.some(p=>p.price>0&&quantityLimit(p)>0);
- $$('[data-sale-promotion]').forEach(el=>{el.hidden=!hasPublishedPrice;});
+ $$('[data-sale-promotion],[data-sale-guide]').forEach(el=>{el.hidden=!hasPublishedPrice;});
+ const hasSelectablePieces=products.some(p=>quantityLimit(p)>0);
+ $$('[data-quote-only]').forEach(el=>{el.hidden=hasPublishedPrice||!hasSelectablePieces;});
  const words=normalizeCatalogText(search).trim().split(/\s+/).filter(Boolean);
  const query=JSON.stringify([filter,words,sort,maxPrice,availableOnly]);
  if(query!==lastCatalogQuery){catalogLimit=CATALOG_BATCH;lastCatalogQuery=query;}
@@ -176,7 +178,7 @@ function renderProducts({appendFrom=0}={}){
  }
  $('#resultCount').textContent=`${shownGroups.size} ${shownGroups.size===1?'pieza':'piezas'}`;
  $('#empty').hidden=shownGroups.size!==0;
- $('#catalogEmptyText').textContent=filter==='Favoritos'&&!counts.get('Favoritos')?'Guarda una pieza con el corazón para encontrarla aquí.':'Prueba con otro presupuesto o una nueva búsqueda.';
+ $('#catalogEmptyText').textContent=filter==='Favoritos'&&!counts.get('Favoritos')?'Guarda una pieza con el corazón para encontrarla aquí.':words.length?'Prueba con otro nombre o color, o vuelve a ver todo.':availableOnly?'Quita el filtro «Solo disponibles» para explorar más piezas.':Number.isFinite(maxPrice)?'Aumenta el presupuesto o limpia los filtros.':'Vuelve a ver todos los diseños del taller.';
  $('#clearCatalogFilters').hidden=filter==='Todos'&&!words.length&&!availableOnly&&!Number.isFinite(maxPrice);
  const more=$('#catalogMore');more.hidden=shownGroups.size<=catalogLimit;if(!more.hidden)more.textContent=`Ver más piezas (${Math.min(CATALOG_BATCH,shownGroups.size-catalogLimit)})`;
  window.dispatchEvent(new Event('camicat:catalog-render'));

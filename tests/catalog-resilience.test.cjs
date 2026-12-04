@@ -92,10 +92,11 @@ test('the welcome promotion does not display for quote-only inventory, but retur
  try{
   w.fetch=async()=>({ok:true,json:async()=>[{revision:11,products:[{...rows[0],price:12000,stock:3}]}]});
   load('app.js');
-  const offers=[...d.querySelectorAll('[data-sale-promotion]')];
-  assert.equal(offers.length,2);assert.ok(offers.every(x=>x.hidden));
+  const offers=[...d.querySelectorAll('[data-sale-promotion],[data-sale-guide]')];
+  const quote=d.querySelector('[data-quote-only]');
+  assert.equal(offers.length,3);assert.ok(offers.every(x=>x.hidden));assert.equal(quote.hidden,false);
   load('cloud-catalog.js');await tick();
-  assert.ok(offers.every(x=>!x.hidden));
+  assert.ok(offers.every(x=>!x.hidden));assert.equal(quote.hidden,true);
  }finally{dom.window.close();}
 });
 
@@ -130,6 +131,7 @@ test('agenda avoids a repeated place without suppressing a distinct address or t
  const {dom,w,$,load}=fixture();try{
   load('app.js');
   $('#encuentranos').dataset.agendaOnline='true';
+  w.Date=class extends Date{constructor(...args){super(...(args.length?args:['2026-12-04T01:00:00Z']));}};
   w.fetch=async()=>({ok:true,json:async()=>[
    {name:'Machalí',location:' Machalí ',starts_on:null,hours:''},
    {name:'Feria de joyas',location:'Plaza de Requínoa',starts_on:'2026-12-10',hours:'16:00'}
@@ -183,5 +185,35 @@ test('product secondary actions stay together and do not display outdated copy f
   finish();await tick();
   assert.equal($('#shareStatus').textContent,'');
   assert.equal($('#shareFallback').hidden,true);
+ }finally{dom.window.close();}
+});
+
+test('agenda excludes past dates and empty slots but keeps today in Chile and fixed stores',async()=>{
+ const {dom,w,$,load}=fixture();
+ const entry=(name,starts_on)=>({name,starts_on,location:'Requínoa',hours:''});
+ try{
+  load('app.js');
+  w.document.documentElement.dataset.camicatView='mas';
+  w.Date=class extends Date{constructor(...args){super(...(args.length?args:['2026-12-04T01:00:00Z']));}};
+  w.fetch=async url=>{
+   assert.equal(new URL(url).searchParams.get('or'),'(starts_on.is.null,starts_on.gte.2026-12-03)');
+   return {ok:true,json:async()=>[entry('Feria anterior','2026-12-02'),entry('Feria hoy','2026-12-03'),entry('Punto permanente',null)]};
+  };
+  load('agenda.js');await tick();
+  const cards=[...$('#agendaCards').querySelectorAll('article')];
+  assert.equal(cards.length,2);assert.match(cards[0].textContent,/Feria hoy/);assert.match(cards[1].textContent,/Punto permanente/);
+  assert.match($('#agendaTeaser').textContent,/Feria hoy/);
+  assert.equal($('#agendaCards').hidden,false);
+  assert.equal($('[data-live-agenda]').hidden,true,'the homepage preview must stay hidden while More is open');
+  assert.equal($('[data-live-agenda]').dataset.agendaReady,'true');
+  assert.equal($('#agendaEmpty').hidden,true);
+ }finally{dom.window.close();}
+});
+test('an empty agenda keeps the homepage teaser hidden and still offers a way to contact the workshop',async()=>{
+ const {dom,w,$,load}=fixture();try{
+  load('app.js');w.fetch=async()=>({ok:true,json:async()=>[]});load('agenda.js');await tick();
+  assert.equal($('[data-live-agenda]').hidden,true);
+  assert.equal($('#agendaCards').childElementCount,0);
+  assert.ok($('#agendaEmpty a[href="#contacto"]'));
  }finally{dom.window.close();}
 });
