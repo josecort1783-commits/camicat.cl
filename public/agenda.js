@@ -16,22 +16,22 @@
   const current=rows.filter(entry=>entry.name.trim()&&(entry.starts_on===null||entry.starts_on>=today));
   if(!current.length)return;
   const locationLabel=entry=>normalizeCatalogText(entry.name.trim())===normalizeCatalogText(entry.location.trim())?'':entry.location.trim();
+  const canAnnounce=entry=>Boolean(locationLabel(entry)||entry.starts_on&&entry.location.trim());
   const card=entry=>{
    const date=entry.starts_on?new Date(entry.starts_on+'T12:00:00Z'):null;
-   const stamp=date?`<time class="agenda-date" datetime="${entry.starts_on}" aria-label="${escapeHtml(full.format(date))}"><span>${date.getUTCDate()}</span><small>${escapeHtml(month.format(date))} · ${date.getUTCFullYear()}</small></time>`:`<div class="agenda-date agenda-fixed">${uiIcon('pin')}<small>PUNTO FIJO</small></div>`;
-   const location=locationLabel(entry);
-   return `<article class="agenda-card">${stamp}<h3>${escapeHtml(entry.name)}</h3>${location?`<p>${uiIcon('pin')}${escapeHtml(location)}</p>`:''}${entry.hours?`<p class="agenda-hours">${escapeHtml(entry.hours)}</p>`:''}</article>`;
+   const location=locationLabel(entry),confirmed=canAnnounce(entry);
+   const stamp=date?`<time class="agenda-date" datetime="${entry.starts_on}" aria-label="${escapeHtml(full.format(date))}"><span>${date.getUTCDate()}</span><small>${escapeHtml(month.format(date))} · ${date.getUTCFullYear()}</small></time>`:`<div class="agenda-date agenda-fixed">${uiIcon('pin')}<small>${confirmed?'PUNTO FIJO':'POR COORDINAR'}</small></div>`;
+   return `<article class="agenda-card">${stamp}<h3>${escapeHtml(entry.name)}</h3>${location?`<p>${uiIcon('pin')}${escapeHtml(location)}</p>`:''}${entry.hours?`<p class="agenda-hours">${escapeHtml(entry.hours)}</p>`:''}${confirmed?'':'<p class="agenda-hours">Confirma el lugar y horario <a href="#contacto">con el taller</a>.</p>'}</article>`;
   };
   $('#agendaCards').innerHTML=current.map(card).join('');
   $('#agendaCards').hidden=false;
   $('#agendaEmpty').hidden=true;
-  const banner=$('[data-live-agenda]');
-  if(banner){
+  const banner=$('[data-live-agenda]'), first=current.find(canAnnounce);
+  if(banner&&first){
    banner.dataset.agendaReady='true';
    banner.hidden=document.documentElement.dataset.camicatView==='mas';
+   $('#agendaTeaser').textContent=[first.name,first.starts_on?full.format(new Date(first.starts_on+'T12:00:00Z')):null,locationLabel(first)].filter(Boolean).join(' · ');
   }
-  const first=current[0];
-  $('#agendaTeaser').textContent=[first.name,first.starts_on?full.format(new Date(first.starts_on+'T12:00:00Z')):null,locationLabel(first)].filter(Boolean).join(' · ');
   document.documentElement.dataset.agendaSource='supabase';
  }catch{/* Keep the existing static agenda when the connection is unavailable. */}
  finally{clearTimeout(timer);}

@@ -137,9 +137,10 @@ test('agenda avoids a repeated place without suppressing a distinct address or t
    {name:'Feria de joyas',location:'Plaza de Requínoa',starts_on:'2026-12-10',hours:'16:00'}
   ]});
   load('agenda.js');await tick();
-  assert.equal($('#agendaTeaser').textContent,'Machalí');
+  assert.match($('#agendaTeaser').textContent,/Feria de joyas/);
   const cards=$('#agendaCards').querySelectorAll('article');
   assert.equal(cards[0].textContent.match(/Machalí/g)?.length,1);
+  assert.match(cards[0].textContent,/POR COORDINAR/);
   assert.match(cards[1].textContent,/Plaza de Requínoa/);
   assert.equal(cards[1].querySelector('time').dateTime,'2026-12-10');
  }finally{dom.window.close();}
@@ -229,5 +230,17 @@ test('clearing search filters keeps focus on the visible results rather than the
   assert.equal(clear.hidden,true);
   assert.equal(w.document.activeElement,$('#resultCount'));
   assert.match($('#resultCount').textContent,/30 piezas/);
+ }finally{dom.window.close();}
+});
+
+test('a city with no point of sale or hours does not advertise a visit on the homepage',async()=>{
+ const {dom,w,$,load}=fixture();try{
+  load('app.js');
+  w.fetch=async()=>({ok:true,json:async()=>[{name:'Machalí',location:'Machalí',starts_on:null,hours:''}]});
+  load('agenda.js');await tick();
+  assert.equal($('[data-live-agenda]').hidden,true);
+  assert.notEqual($('[data-live-agenda]').dataset.agendaReady,'true');
+  assert.match($('#agendaCards').textContent,/POR COORDINAR/);
+  assert.ok($('#agendaCards a[href="#contacto"]'));
  }finally{dom.window.close();}
 });
