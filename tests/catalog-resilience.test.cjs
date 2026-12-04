@@ -217,3 +217,17 @@ test('an empty agenda keeps the homepage teaser hidden and still offers a way to
   assert.ok($('#agendaEmpty a[href="#contacto"]'));
  }finally{dom.window.close();}
 });
+
+test('clearing search filters keeps focus on the visible results rather than the disappearing trigger',()=>{
+ const {dom,w,$,load}=fixture();
+ try{
+  load('app.js');
+  $('[data-filter="Aros"]').click();
+  const clear=$('#clearCatalogFilters');
+  assert.equal(clear.hidden,false);
+  clear.focus();clear.click();
+  assert.equal(clear.hidden,true);
+  assert.equal(w.document.activeElement,$('#resultCount'));
+  assert.match($('#resultCount').textContent,/30 piezas/);
+ }finally{dom.window.close();}
+});

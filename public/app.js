@@ -231,7 +231,11 @@ $('#products').addEventListener('click',e=>{const b=e.target.closest('button');i
  }
  if(b.dataset.view)showProduct(b.dataset.view);if(b.dataset.add&&add(b.dataset.add))b.dispatchEvent(new CustomEvent('camicat:added',{bubbles:true}));if(b.dataset.fav)favorite(b.dataset.fav)});
 $('.chips').addEventListener('click',e=>{const button=e.target.closest('[data-filter]');if(button){const previous=filter;filter=button.dataset.filter;renderProducts();if(previous!==filter)window.CamicatMeasurement?.category(filter);}});
-$('#search').addEventListener('input',e=>{search=e.target.value.toLocaleLowerCase('es');renderProducts()});$('#sort').addEventListener('change',e=>{sort=e.target.value;renderProducts()});$('#clearFilters').onclick=$('#clearCatalogFilters').onclick=resetCatalogFilters;$('#availableOnly').onchange=()=>{availableOnly=$('#availableOnly').checked;renderProducts();};$('#catalogMore').onclick=()=>{const next=catalogLimit;catalogLimit+=CATALOG_BATCH;renderProducts({appendFrom:next});$$('.product-card')[next]?.querySelector('[data-view]')?.focus();};$('#favoritesToggle').onclick=()=>{filter='Favoritos';renderProducts();$('#coleccion').scrollIntoView({behavior:'smooth'})};
+$('#search').addEventListener('input',e=>{search=e.target.value.toLocaleLowerCase('es');renderProducts()});$('#sort').addEventListener('change',e=>{sort=e.target.value;renderProducts()});$('#clearFilters').onclick=$('#clearCatalogFilters').onclick=event=>{
+ const restoreFocus=document.activeElement===event.currentTarget;
+ resetCatalogFilters();
+ if(restoreFocus){const result=$('#resultCount');result.tabIndex=-1;result.focus({preventScroll:true});}
+};$('#availableOnly').onchange=()=>{availableOnly=$('#availableOnly').checked;renderProducts();};$('#catalogMore').onclick=()=>{const next=catalogLimit;catalogLimit+=CATALOG_BATCH;renderProducts({appendFrom:next});$$('.product-card')[next]?.querySelector('[data-view]')?.focus();};$('#favoritesToggle').onclick=()=>{filter='Favoritos';renderProducts();$('#coleccion').scrollIntoView({behavior:'smooth'})};
 // Optional facts and photos stay separate from the seed price and stock preview.
 function productFacts(p){
  const seed=defaults.find(item=>item.id===p.id&&item.image===p.image);
