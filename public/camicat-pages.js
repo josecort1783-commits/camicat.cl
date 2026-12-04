@@ -2,9 +2,9 @@
 (()=>{
  const sections=[...document.querySelectorAll('[data-camicat-page]')],switcher=document.querySelector('#siteMenu'),wayfinding=document.querySelector('#pageWayfinding'),label=document.querySelector('#pageCurrentLabel');
  const productDialog=document.querySelector('#productDialog');
- const more=new Set(['mas','destacados','diario','tu-estilo','combinar','guia','regalos','contacto','estudio-3d','encuentranos']);
+ const more=new Set(['mas','destacados','diario','tu-estilo','combinar','guia','regalos','contacto','estudio-3d','encuentranos','personaliza']);
  const routeHeading={coleccion:'#catalogTitle',encuentranos:'#fairTitle','estudio-3d':'#threeInviteTitle'};
- const allowed=new Set(['','coleccion','personaliza','nuestra-historia',...more]);const title=document.title;
+ const allowed=new Set(['','coleccion','nuestra-historia',...more]);const title=document.title;
  let activeHash=location.hash,restoringProduct=false,restoreFrame=0,knownHistory=history.state;
  if('scrollRestoration' in history)history.scrollRestoration='manual';
  function route(hash,{scroll=true,focus=true,position=null,focusDestination=false}={}){
