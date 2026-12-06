@@ -33,7 +33,7 @@ function reuseQuoteDestination(){
 function cartQuoteMessage(items){
  const mode=deliveryMode(),known=total(),{commune,fee}=quoteDestination();
  const fulfillment=mode==='envio'?'Despacho'+(commune?' a '+commune:' (indicar comuna)')+': '+(fee===null?'valor por confirmar':money(fee))+'.':'Retiro en Requínoa.';
- return ['Hola Camicat, quisiera cotizar esta selección:',...items.map(p=>`• ${p.qty} × ${p.name}: ${p.price===0?(priceReference(p)?money(priceReference(p))+' referencial c/u (precio por confirmar)':'precio por confirmar'):money(p.price)+' c/u'}`),...(known?['Subtotal de piezas con precio publicado: '+money(known)+'.']:[]),fulfillment,...($('#isGift').checked?['Es para regalo.']:[]),'¿Me confirman el precio total y la disponibilidad?'].join('\n');
+ return ['Hola Camicat, quisiera cotizar esta selección:',...items.map(p=>`• ${p.qty} × ${p.name}: ${p.price===0?(confirmedQuotePrice(p)?money(confirmedQuotePrice(p))+' c/u (disponibilidad por confirmar)':priceReference(p)?money(priceReference(p))+' referencial c/u (precio por confirmar)':'precio por confirmar'):money(p.price)+' c/u'}`),...(known?['Subtotal de piezas con precio publicado: '+money(known)+'.']:[]),fulfillment,...($('#isGift').checked?['Es para regalo.']:[]),'¿Me confirman el precio total y la disponibilidad?'].join('\n');
 }
 function renderCheckoutTotals(){
  const items=cartEntries(),quote=cartNeedsQuote(items),quoteLink=$('#cartQuote');
@@ -50,9 +50,9 @@ function renderCheckoutTotals(){
  $('#cartGrandTotal').hidden=quoting;
  $('#cartSubtotalLabel').textContent=quote?'Piezas con precio':'Subtotal';
  $('#cartTotalLabel').textContent=quote?'Total de la selección':'Total de productos';
- const references=items.reduce((sum,p)=>sum+priceReference(p)*p.qty,0),estimate=$('#cartReferenceSubtotal');
+ const references=items.reduce((sum,p)=>sum+(confirmedQuotePrice(p)?0:priceReference(p))*p.qty,0),estimate=$('#cartReferenceSubtotal');
  estimate.parentElement.hidden=!quote||!references;estimate.textContent=references?money(references):'';
- estimate.parentElement.querySelector('span').textContent=items.every(item=>priceReference(item)>0)?'Subtotal referencial':'Solo piezas con referencia';
+ estimate.parentElement.querySelector('span').textContent=items.every(item=>priceReference(item)>0&&!confirmedQuotePrice(item))?'Subtotal referencial':'Solo piezas con referencia';
  if(quote&&!cartHasConflicts(items))quoteLink.href='https://wa.me/56979647238?text='+encodeURIComponent(cartQuoteMessage(items));
  else quoteLink.removeAttribute('href');
  $('#cartBenefit').hidden=!items.length||quote;
@@ -72,7 +72,7 @@ function renderCheckoutTotals(){
  $('#shippingNotice').textContent=p.shipping===null?'Despacho de '+money(4000)+' a Rancagua y Machalí (O’Higgins). Para otras comunas, Camicat confirma el valor antes del pago.':p.shipping>0?'El total incluye '+money(p.shipping)+' de despacho. Camicat coordinará el horario contigo.':'El punto y horario de retiro se coordinan directamente con Camicat.';
  $('#couponRemove').hidden=!welcomeApplied;$('#checkoutLines').innerHTML=checkoutLineMarkup();
  if(welcomeApplied){$('#couponCode').value='BIENVENIDA5';$('#couponStatus').textContent='5% aplicado sobre los productos.';$('#couponStatus').classList.remove('invalid');}
- if(quote&&$('#orderDialog').open){$('#orderDialog').close();openDialog('#cartDialog');$('#cartQuoteNotice').textContent='Cambió el precio de una pieza. Cotiza la selección por WhatsApp. No se hará ningún cobro.';return;}
+ if(quote&&$('#orderDialog').open){$('#orderDialog').close();openDialog('#cartDialog');$('#cartQuoteNotice').textContent='Una pieza necesita confirmación. Consulta tu selección por WhatsApp. No se hará ningún cobro.';return;}
  if(checkoutStage==='review'&&!quote)renderCheckoutReview();
 }
 function applyWelcome(){welcomeApplied=true;write('-welcome-coupon',true);renderCheckoutTotals();if($('#cartDialog').open){$('#cartLiveStatus').textContent='Tu 5% de bienvenida ya está aplicado.';$('#cartRemoveWelcome').focus({preventScroll:true});}else toast('Tu 5% de bienvenida ya está aplicado.');}

@@ -4,9 +4,10 @@ const {JSDOM}=require('jsdom');
 const {Script}=require('node:vm');
 const source=file=>readFileSync('public/'+file,'utf8');
 
-function storefront(withCart=false){
+function storefront(withCart=false,changeSeed){
  const dom=new JSDOM(source('index.html'),{url:'https://www.camicat.cl/',runScripts:'outside-only'});
  const w=dom.window,d=w.document,$=s=>d.querySelector(s);
+ if(changeSeed){const seed=$('#catalogSeed');const rows=JSON.parse(seed.textContent);changeSeed(rows);seed.textContent=JSON.stringify(rows);}
  w.structuredClone=structuredClone;
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
  w.HTMLDialogElement.prototype.close=function(){this.open=false;};
@@ -70,5 +71,26 @@ test('quote from the product detail retains chosen variant, quantity and local d
   assert.match(quote.searchParams.get('text'),/Despacho a Machalí: \$4\.000/);
   assert.equal($('#checkout').hidden,true);
   assert.equal($('#checkout').disabled,true);
+ }finally{dom.window.close();}
+});
+
+test('confirmed price on consultation items shows the chosen tone without starting checkout',()=>{
+ const {dom,$}=storefront(false,rows=>{for(const p of rows.filter(p=>p.groupName==='Anillos enrejados'))Object.assign(p,{tag:'Consultar disponibilidad',referencePrice:14000,stock:5});});
+ try{
+  const quick=$('[data-add="taller-anillo-rosado"]');
+  assert.match(quick.textContent,/Consultar disponibilidad/);
+  assert.match(quick.closest('.product-card').textContent,/\$14\.000/);
+  assert.doesNotMatch(quick.closest('.product-card').textContent,/referencial/i);
+  quick.click();assert.ok($('#productDialog').open);
+  $('[data-detail-variant="taller-anillo-azul"]').click();
+  assert.ok($('.detail-price-tag').hidden);
+  assert.equal($('.detail-stock').textContent,'Disponibilidad por confirmar');
+  assert.equal($('#detailAdd').textContent,'Consultar este color');
+  const link=$('#detailContact');
+  let opened=false;link.addEventListener('click',e=>{e.preventDefault();opened=true;});
+  $('#detailAdd').click();
+  assert.ok(opened);
+  assert.match(new URL(link.href).searchParams.get('text'),/Anillo enrejado.*Azul.*14.000.*disponibilidad/);
+  assert.ok($('#checkout').disabled);assert.equal($('#cartCount').textContent,'0');
  }finally{dom.window.close();}
 });
