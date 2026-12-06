@@ -92,3 +92,12 @@ test('la ruta del panel con barra final redirige al acceso protegido',()=>{
  assert.equal(headers['X-Robots-Tag'],'noindex, nofollow');
  assert.match(headers['Content-Security-Policy'],/frame-ancestors 'none'/);
 });
+test('la guía de alambrismo conecta la intención local con categorías y diseños reales',()=>{
+ const d=documentFor('joyas-de-alambre-requinoa.html');
+ assert.match(d.querySelector('h1').textContent,/Joyas de alambrismo.*Requínoa/);
+ for(const href of ['/categoria/aros','/categoria/anillos','/categoria/collares','/pieza/taller-corazon-alambrismo-dorado','/pieza/taller-maxi-flor-doble-dorado']){
+  assert.ok(d.querySelector('main a[href="'+href+'"]')?.textContent.trim(),href);
+ }
+ assert.match(d.querySelector('#localTitle').parentElement.textContent,/El taller está en Requínoa/);
+ assert.match(d.querySelector('#localTitle').parentElement.textContent,/Rancagua o Machalí/);
+});

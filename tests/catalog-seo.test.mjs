@@ -218,3 +218,21 @@ test('the homepage fallback links directly to the exact piece and direct contact
  const paid=await renderSeo('/pieza/aro-azul',()=>[{...base,stock:5,price:12000}]);
  assert.doesNotMatch(paid.body,/quote-direct/);
 });
+
+test('image sitemap points to canonical lead photos on the store domain, without exposing hidden products or variants',async()=>{
+ const {body}=await render('/sitemap-catalogo.xml');
+ assert.match(body,/xmlns:image="http:\/\/www.google.com\/schemas\/sitemap-image\/1.1"/);
+ assert.match(body,/<loc>https:\/\/www.camicat.cl\/pieza\/modelo-[a-f0-9]{24}<\/loc><image:image><image:loc>https:\/\/www.camicat.cl\/assets\/taller\/pieza-31.webp<\/image:loc><\/image:image>/);
+ assert.equal((body.match(/<image:loc>/g)||[]).length,2);
+ const hosted=await renderSeo('/sitemap-catalogo.xml',()=>[{...base,image:'https://wbqpcunyzvdvhaiduyem.supabase.co/storage/v1/object/public/camicat-products/aro.webp'}]);
+ assert.equal(hosted.status,200);
+ assert.doesNotMatch(hosted.body,/supabase|<image:loc>/);
+});
+
+test('category gives relevant reading and metadata only uses catalog facts',async()=>{
+ const category=await render('/categoria/aros');
+ assert.match(category.body,/<a href="\/aros-de-alambre.html">Cómo elegir aros de alambre<\/a>/);
+ const piece=await renderSeo('/pieza/aro-azul',()=>[{...base,material:'Cobre',dimensions:'3 cm',description:''}]);
+ assert.match(piece.body,/name="description" content="Aros de flor azul. Medida: 3 cm. Material: Cobre. Tono Azul\./);
+ assert.doesNotMatch(piece.body,/"offers"/);
+});

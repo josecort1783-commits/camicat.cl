@@ -4,3 +4,4 @@
 .listing-actions {display:flex;flex-wrap:wrap;gap:.55rem;margin-block:.8rem 1rem}
 .listing-actions .quote-direct {display:inline-flex;align-items:center;min-height:44px;padding:.4rem .75rem;border:1px solid #b9ccbf;border-radius:.45rem;background:#edf3eb;text-decoration:none}
 .listing-actions .quote-direct:hover {background:#e0ebe1}
+.category-help{border-top:1px solid #d9e1d5;margin-top:1.25rem;padding-top:.75rem}.category-help p{margin:.2rem 0 .5rem}.category-help a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.18em}

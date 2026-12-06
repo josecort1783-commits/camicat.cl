@@ -10,3 +10,10 @@
 - Verificar después del despliegue: las rutas y ambos sitemaps devuelven 200, las páginas no llevan `noindex`, una pieza no registrada y una categoría vacía dan 404; un color histórico retirado lleva a su diseño si sigue activo, y el enlace de una variante carga su SKU específico. Probar también `/index.html?pieza={sku}` para confirmar que se mantiene la consulta.
 - En Search Console, si la propiedad está verificada, enviar `https://www.camicat.cl/sitemap-catalogo.xml` e inspeccionar una categoría y una ficha. Envío de sitemap e indexación efectiva son pasos distintos.
 - Si la proyección pública no responde, las rutas devuelven 503 sin caché, con reintento recomendado en dos minutos; no se publica un catálogo incompleto por error.
+
+## Refuerzo de alambrismo y SEO visual (6 de diciembre)
+
+- La guía existente de Requínoa responde qué es el alambrismo, enlaza dos diseños reales y conecta directamente las categorías indexables. Las categorías tienen un breve consejo para elegir y enlaces hacia la guía pertinente. No se crearon páginas repetidas por comuna.
+- El sitemap del catálogo añade la imagen principal que la ficha canónica muestra, cuando pertenece a camicat.cl. Las fotos externas siguen accesibles en HTML; no se declaran en el XML de imágenes sin verificar el dominio externo en Search Console.
+- La descripción de una ficha utiliza medida, material o piedra solo si están registrados. Las URLs, los estados de stock, los precios y las reglas de oferta no cambian.
+- Buscar en Search Console: alambrismo, joyas de alambre, aros de alambre, Requínoa y O’Higgins. Comparar página de destino, impresiones, clics y CTR con periodos equivalentes. Un sitemap válido y páginas accesibles no prueban indexación ni mejor posición.

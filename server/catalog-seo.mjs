@@ -8,12 +8,21 @@ const savedRouteByFamily=new Map(publicRoutePins.map(([family,canonical])=>[fami
 const savedFamilyBySku=new Map(publicRoutePins.flatMap(([family,...skus])=>skus.map(sku=>[sku,family])));
 const modelSlug=family=>'modelo-'+createHash('sha256').update(family).digest('hex').slice(0,24);
 const categories={
- aros:['Aros','Aros hechos a mano','Explora los aros artesanales de CamiCat en Requínoa. Elige una pieza y consulta sus colores y disponibilidad.'],
- anillos:['Anillos','Anillos artesanales','Descubre los anillos de CamiCat, hechos a mano en Requínoa. Revisa los tonos publicados de cada diseño.'],
- collares:['Collares','Collares artesanales','Encuentra los collares hechos a mano por CamiCat en Requínoa y consulta los detalles de tu favorito.'],
+ aros:['Aros','Aros hechos a mano','Explora aros artesanales de Requínoa: flores de alambre, corazones, argollas y otros diseños de CamiCat. Revisa las fotos y los colores disponibles.'],
+ anillos:['Anillos','Anillos artesanales','Descubre los anillos hechos a mano de CamiCat en Requínoa. Compara sus tonos y consulta la medida antes de elegir.'],
+ collares:['Collares','Collares artesanales','Explora los collares hechos a mano de CamiCat en Requínoa. Mira las fotos de los diseños con discos y consulta cómo queda el largo.'],
  pulseras:['Pulseras','Pulseras artesanales','Explora las pulseras de CamiCat y consulta al taller en Requínoa por sus colores y disponibilidad.'],
  otros:['Otros','Otros accesorios artesanales','Explora más accesorios hechos a mano en el taller CamiCat en Requínoa.'],
 };
+const categoryGuides={
+ aros:['/aros-de-alambre.html','Cómo elegir aros de alambre','Mira la forma y el color de cada modelo. Si necesitas saber el largo o el peso, consulta al taller antes de elegir.'],
+ anillos:['/joyas-personalizadas.html','Cómo encargar una joya','Confirma la medida y el tono del anillo con Juany antes de hacer tu pedido.'],
+ collares:['/joyas-de-alambre-requinoa.html','Conoce el alambrismo de Requínoa','Para elegir un collar, compara la forma del colgante en las fotos y pregunta por el largo si no aparece en la ficha.']
+};
+function categoryHelp(slug){
+ const guide=categoryGuides[slug];
+ return guide?'<aside class="category-help" aria-label="Ayuda para elegir"><p>'+guide[2]+'</p><a href="'+guide[0]+'">'+guide[1]+'</a></aside>':'';
+}
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=(value,max=600)=>typeof value==='string'?value.trim().slice(0,max):'';
 const normalize=name=>name.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -105,7 +114,7 @@ function document({title,description,canonical,socialPath=canonical,image,body,n
  const measurementProvider='off';
  const measurementScript=measurement&&!noindex?'<script src="/camicat-measurement.js?v=fichas-20261203" data-measurement-provider="'+measurementProvider+'" data-measurement-path="'+escape(measurement.path)+'" data-measurement-category="'+escape(measurement.category)+'"'+(measurement.sku?' data-measurement-sku="'+escape(measurement.sku)+'"':'')+' defer></script>':'';
  const measurementTag=measurementScript&&measurementProvider==='off'?'<template>'+measurementScript+'</template>':measurementScript;
- return '<!doctype html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(fullTitle)+'</title><meta name="description" content="'+escape(description)+'"><meta name="robots" content="'+(noindex?'noindex,follow':'index,follow,max-image-preview:large')+'">'+(canonical?'<link rel="canonical" href="'+origin+canonical+'"><meta property="og:url" content="'+origin+socialPath+'">':'')+'<meta property="og:type" content="website"><meta property="og:title" content="'+escape(fullTitle)+'"><meta property="og:description" content="'+escape(description)+'"><meta property="og:locale" content="es_CL">'+(image?'<meta property="og:image" content="'+escape(imgAbs(image))+'">':'')+'<link rel="stylesheet" href="/catalog-seo.css?v=detalles-20261204">'+schemaText+measurementTag+'</head><body><header><a href="/" class="brand"><img src="/assets/camicat-wordmark.webp" width="125" height="42" alt="CamiCat Accesorios"></a><a href="/#coleccion">Tienda</a></header><main>'+body+'</main><footer><p>Joyas hechas a mano en Requínoa, Chile.</p><a href="/joyas-de-alambre-requinoa.html">Conoce el taller</a><a href="/joyas-personalizadas.html">Joyas personalizadas</a></footer></body></html>';
+ return '<!doctype html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(fullTitle)+'</title><meta name="description" content="'+escape(description)+'"><meta name="robots" content="'+(noindex?'noindex,follow':'index,follow,max-image-preview:large')+'">'+(canonical?'<link rel="canonical" href="'+origin+canonical+'"><meta property="og:url" content="'+origin+socialPath+'">':'')+'<meta property="og:type" content="website"><meta property="og:title" content="'+escape(fullTitle)+'"><meta property="og:description" content="'+escape(description)+'"><meta property="og:locale" content="es_CL">'+(image?'<meta property="og:image" content="'+escape(imgAbs(image))+'">':'')+'<link rel="stylesheet" href="/catalog-seo.css?v=alambrismo-20261206">'+schemaText+measurementTag+'</head><body><header><a href="/" class="brand"><img src="/assets/camicat-wordmark.webp" width="125" height="42" alt="CamiCat Accesorios"></a><a href="/#coleccion">Tienda</a></header><main>'+body+'</main><footer><p>Joyas hechas a mano en Requínoa, Chile.</p><a href="/joyas-de-alambre-requinoa.html">Joyas de alambrismo en Requínoa</a><a href="/joyas-personalizadas.html">Joyas personalizadas</a></footer></body></html>';
 }
 function output(status,body,xml=false){
  return {status,body,headers:{
@@ -135,8 +144,14 @@ export async function renderSeo(path,load=readCatalog){
  const designName=d=>d.colored?d.lead.group:d.lead.name;
  const slugs=Object.keys(categories).filter(k=>designs.some(d=>d.lead.category===k));
  if(isSitemap){
-  const paths=[...slugs.map(collection),...designs.map(designUrl)].sort();
-  return output(200,'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+paths.map(p=>'  <url><loc>'+origin+p+'</loc></url>').join('\n')+'\n</urlset>\n',true);
+  const pages=new Map([
+   ...slugs.map(slug=>[collection(slug),[]]),
+   ...designs.map(d=>[designUrl(d),[imgAbs(d.lead.image)].filter(src=>new URL(src).origin===origin)])
+  ]);
+  const xml=[...pages].sort(([a],[b])=>a.localeCompare(b)).map(([url,images])=>
+   '  <url><loc>'+escape(origin+url)+'</loc>'+images.map(image=>'<image:image><image:loc>'+escape(image)+'</image:loc></image:image>').join('')+'</url>'
+  );
+  return output(200,'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'+xml.join('\n')+'\n</urlset>\n',true);
  }
  const [,type,slug]=match;
  if(type==='categoria'){
@@ -148,7 +163,7 @@ export async function renderSeo(path,load=readCatalog){
    return '<li><a href="'+designUrl(d)+'"><img src="'+escape(p.image)+'" alt="'+escape(name)+'" width="240" height="280" decoding="async" '+(i?'loading="lazy"':'fetchpriority="high"')+'><span>'+escape(name)+'</span></a>'+(family.length>1?'<small>'+family.length+' variantes publicadas</small>':'')+'</li>';
   }).join('');
   return output(200,document({title,description,canonical:collection(slug),image:items[0].lead.image,measurement:{path:collection(slug),category:categories[slug][0]},
-   body:breadcrumb([[title]])+'<h1>'+title+'</h1><p>'+description+'</p>'+nav(slugs,slug)+'<ul class="grid">'+cards+'</ul><p><a class="cta" href="'+storefront(slug)+'">Explorar en la tienda</a></p>',
+   body:breadcrumb([[title]])+'<h1>'+title+'</h1><p>'+description+'</p>'+nav(slugs,slug)+'<ul class="grid">'+cards+'</ul>'+categoryHelp(slug)+'<p><a class="cta" href="'+storefront(slug)+'">Explorar en la tienda</a></p>',
    schema:[breadcrumbSchema(entries),{'@type':'CollectionPage',name:title,url:origin+collection(slug),mainEntity:{'@type':'ItemList',itemListElement:items.map((d,i)=>({'@type':'ListItem',position:i+1,url:origin+designUrl(d)}))}}]}));
  }
  const selected=products.get(slug),design=routes.get(slug)??(selected&&byFamily.get(selected.family));
@@ -160,7 +175,9 @@ export async function renderSeo(path,load=readCatalog){
  const p=selected??design.lead,family=design.variants,related=designs.filter(d=>d!==design&&d.lead.category===p.category).slice(0,4);
  const requested='/pieza/'+slug;
  const title=slug===design.slug?designName(design):p.name;
- const description=(title+'. '+(p.dimensions?'Medida: '+p.dimensions+'. ':'')+(p.description||'Joya artesanal de CamiCat hecha en Requínoa, Chile. Consulta sus detalles y disponibilidad en el taller.')).slice(0,159);
+ const details=[p.dimensions&&'Medida: '+p.dimensions, p.material&&'Material: '+p.material, p.stone&&'Piedra: '+p.stone];
+ const summary=p.description||((p.color?'Tono '+p.color+'. ':'')+'Joya artesanal de CamiCat en Requínoa, Chile.');
+ const description=[title,...details.filter(Boolean),summary].map(part=>part.trim().replace(/[.]+$/,'')).join('. ').slice(0,159).trim().replace(/[.,;:]+$/,'')+'.';
  const entries=[[categories[p.category][0],collection(p.category)],[title,requested]];
  const more=related.length?'<section><h2>Más '+categories[p.category][0].toLowerCase()+'</h2><ul>'+related.map(d=>'<li><a href="'+designUrl(d)+'">'+escape(designName(d))+'</a></li>').join('')+'</ul></section>':'';
  const variants=design.colored?'<h2>Colores publicados</h2><ul class="tones">'+family.map(v=>'<li><a href="'+piece(v)+'"'+(v===selected?' aria-current="page"':'')+'>'+escape(v.color)+'</a></li>').join('')+'</ul>':'';
