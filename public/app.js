@@ -25,9 +25,12 @@ $$('dialog').forEach(d=>{d.addEventListener('close',()=>{if(!$$('dialog[open]').
 $$('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 function persistCart(){write('-cart',cart);$('#draftStatus').textContent='';renderCart()}
 function quantityLimit(p){return !p?.available||p.visible===false||p.stock===0?0:Number.isInteger(p.stock)?Math.min(20,Math.max(0,p.stock)):20;}
+const CART_SELECTION_LIMIT=15;
+const CART_SELECTION_LIMIT_NOTE='Puedes elegir hasta 15 piezas distintas. Quita una para agregar otra.';
+function cartHasRoom(id){return !!cart[id]||cartEntries().length<CART_SELECTION_LIMIT;}
 function canAdd(id){
  const p=products.find(p=>p.id===id),limit=quantityLimit(p);
- if(!cart[id]&&cartEntries().length>=15){toast('Puedes elegir hasta 15 diseños por pedido. Completa esta compra antes de agregar más.');return false;}
+ if(!cartHasRoom(id)){toast(CART_SELECTION_LIMIT_NOTE);return false;}
  if(!limit){toast('Esta pieza ya no está disponible.');return false;}
  if((cart[id]||0)>=limit){toast(limit===1?'Ya tienes la única unidad disponible.':`Ya tienes el máximo de ${limit} unidades de esta pieza.`);return false;}
  return true;
@@ -444,7 +447,14 @@ function updateCartQuantity(input,commit){
 $('#cartItems').addEventListener('change',event=>{
  const input=event.target.closest('[data-cart-quantity]');if(input)updateCartQuantity(input,true);
 });
-$('#cartUndoButton').onclick=()=>{if(!lastCartRemoval)return;const {id,quantity}=lastCartRemoval;const limit=quantityLimit(products.find(p=>p.id===id));if(limit){cart[id]=Math.min(limit,(cart[id]||0)+quantity);persistCart();restoreCartControl(id,'[data-cart-quantity]');}lastCartRemoval=null;$('#cartUndo').hidden=true;announceCart();};
+$('#cartUndoButton').onclick=()=>{
+ if(!lastCartRemoval)return;
+ const {id,quantity}=lastCartRemoval;
+ if(!cartHasRoom(id)){$('#cartUndoMessage').textContent=CART_SELECTION_LIMIT_NOTE;return;}
+ const limit=quantityLimit(products.find(p=>p.id===id));
+ if(limit){cart[id]=Math.min(limit,(cart[id]||0)+quantity);persistCart();restoreCartControl(id,'[data-cart-quantity]');}
+ lastCartRemoval=null;$('#cartUndo').hidden=true;announceCart();
+};
 $('#year').textContent=new Date().getFullYear();
 function renderAdmin(){$('#adminList').innerHTML=products.map(p=>`<div class="admin-item"><img src="${p.image}" alt=""><div><strong>${escapeHtml(p.name)}</strong><small>${money(p.price)} · ${escapeHtml(p.category)}</small></div><div><button data-edit="${escapeHtml(p.id)}">Editar</button><button data-delete="${escapeHtml(p.id)}">Eliminar</button></div></div>`).join('')}
 $('#adminOpen').hidden=true;
