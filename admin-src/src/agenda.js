@@ -1,7 +1,7 @@
 import {AGENDA_ONLINE} from './config.js';
 import {escapeHtml as esc,uniqueId} from './model.js';
 const KEY='camicat-agenda-demo-v1';
-const FIELDS='id,name,location,starts_on,hours,published';
+const FIELDS='id,name,location,starts_on,ends_on,hours,published';
 const chile=new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Santiago'});
 const day=new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',timeZone:'UTC'});
 const fmt=new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
@@ -10,7 +10,11 @@ function validDate(value){
  const date=new Date(value+'T12:00:00Z');
  return Number.isFinite(+date)&&date.toISOString().slice(0,10)===value;
 }
-function valid(entry){return entry&&typeof entry.name==='string'&&entry.name.trim().length>=2&&entry.name.length<=80&&typeof entry.location==='string'&&entry.location.trim().length>=2&&entry.location.length<=130&&(entry.starts_on===null||validDate(entry.starts_on))&&typeof entry.hours==='string'&&entry.hours.length<=55&&typeof entry.published==='boolean';}
+function dateLabel(entry, format){
+ const label=value=>format.format(new Date(value+'T12:00:00Z'));
+ return entry.ends_on&&entry.ends_on!==entry.starts_on?'Del '+label(entry.starts_on)+' al '+label(entry.ends_on):label(entry.starts_on);
+}
+function valid(entry){return entry&&typeof entry.name==='string'&&entry.name.trim().length>=2&&entry.name.length<=80&&typeof entry.location==='string'&&entry.location.trim().length>=2&&entry.location.length<=130&&(entry.starts_on===null||validDate(entry.starts_on))&&(entry.ends_on==null||validDate(entry.ends_on)&&Boolean(entry.starts_on)&&entry.ends_on>=entry.starts_on)&&typeof entry.hours==='string'&&entry.hours.length<=55&&typeof entry.published==='boolean';}
 function readDemo(){try{const entries=JSON.parse(localStorage.getItem(KEY));return Array.isArray(entries)?entries.filter(p=>valid(p)&&/^[\da-f-]{32,36}$/.test(p.id)):[];}catch{return [];}}
 export function createAgenda(client){
  const $=s=>document.querySelector(s);
@@ -21,11 +25,11 @@ export function createAgenda(client){
   const ordered=[...entries].sort((a,b)=>(a.starts_on??'9999').localeCompare(b.starts_on??'9999')||a.name.localeCompare(b.name,'es'));
   const dateParts=Object.fromEntries(chile.formatToParts(new Date()).map(p=>[p.type,p.value]));
   const today=dateParts.year+'-'+dateParts.month+'-'+dateParts.day;
-  const visible=ordered.filter(p=>p.published&&(p.starts_on===null||p.starts_on>=today)).slice(0,4);
+  const visible=ordered.filter(p=>p.published&&(p.starts_on===null||(p.ends_on??p.starts_on)>=today)).slice(0,4);
   $('#agendaPreview').innerHTML=Array.from({length:4},(_,i)=>{
-   const p=visible[i];return `<article class="agenda-preview-card"><small>${p?.starts_on?esc(day.format(new Date(p.starts_on+'T12:00:00Z'))):p?'Punto fijo':'Próxima fecha'}</small><b>${p?esc(p.name):'Por anunciar'}</b><span>${p?esc(p.location):'Lugar y fecha por confirmar'}</span>${p?.hours?`<span>${esc(p.hours)}</span>`:''}</article>`;
+   const p=visible[i];return `<article class="agenda-preview-card"><small>${p?.starts_on?esc(dateLabel(p,day)):p?'Punto fijo':'Próxima fecha'}</small><b>${p?esc(p.name):'Por anunciar'}</b><span>${p?esc(p.location):'Lugar y fecha por confirmar'}</span>${p?.hours?`<span>${esc(p.hours)}</span>`:''}</article>`;
   }).join('');
-  $('#agendaEntries').innerHTML=ordered.map(p=>`<article class="agenda-entry"><div><b>${esc(p.name)}</b><p>${p.starts_on?esc(fmt.format(new Date(p.starts_on+'T12:00:00Z'))):'Punto de venta fijo'} · ${esc(p.location)}${p.hours?' · '+esc(p.hours):''}</p>${!p.published?'<small>Oculto en la tienda</small>':''}</div><div class="agenda-row-actions"><button type="button" data-agenda-edit="${esc(p.id)}">Editar</button><button type="button" data-agenda-toggle="${esc(p.id)}">${p.published?'Ocultar':'Mostrar'}</button></div></article>`).join('');
+  $('#agendaEntries').innerHTML=ordered.map(p=>`<article class="agenda-entry"><div><b>${esc(p.name)}</b><p>${p.starts_on?esc(dateLabel(p,fmt)):'Punto de venta fijo'} · ${esc(p.location)}${p.hours?' · '+esc(p.hours):''}</p>${!p.published?'<small>Oculto en la tienda</small>':''}</div><div class="agenda-row-actions"><button type="button" data-agenda-edit="${esc(p.id)}">Editar</button><button type="button" data-agenda-toggle="${esc(p.id)}">${p.published?'Ocultar':'Mostrar'}</button></div></article>`).join('');
   $('#agendaSave').textContent=busy?'Guardando…':editing?'Guardar cambios':connected?'Publicar en la agenda':'Agregar a mi prueba';
   $('#agendaSave').disabled=busy||!ready;
   $('#agendaCancel').hidden=!editing;
@@ -69,7 +73,11 @@ export function createAgenda(client){
  form.onsubmit=e=>{
   e.preventDefault();if(busy||!ready)return;
   const current=entries.find(p=>p.id===editing);
-  const entry={name:$('#agendaName').value.trim(),location:$('#agendaLocation').value.trim(),starts_on:$('#agendaDate').value||null,hours:$('#agendaHours').value.trim(),published:current?.published??true};
+  const entry={name:$('#agendaName').value.trim(),location:$('#agendaLocation').value.trim(),starts_on:$('#agendaDate').value||null,ends_on:$('#agendaEndDate').value||null,hours:$('#agendaHours').value.trim(),published:current?.published??true};
+  if(entry.ends_on&&(!entry.starts_on||entry.ends_on<entry.starts_on)){
+   message(entry.starts_on?'La fecha de término no puede ser anterior a la de inicio.':'Ingresa una fecha de inicio para usar una fecha de término.');
+   $(entry.starts_on?'#agendaEndDate':'#agendaDate').focus();return;
+  }
   if(!valid(entry)){message('Revisa el nombre, el lugar y la fecha antes de guardar.');return;}
   void save(entry,editing,true);
  };
@@ -78,7 +86,7 @@ export function createAgenda(client){
   const button=e.target.closest('button');if(!button||busy||!ready)return;
   const p=entries.find(p=>p.id===(button.dataset.agendaEdit||button.dataset.agendaToggle));if(!p)return;
   if(button.dataset.agendaEdit){
-   editing=p.id;$('#agendaName').value=p.name;$('#agendaLocation').value=p.location;$('#agendaDate').value=p.starts_on??'';$('#agendaHours').value=p.hours;message('');render();$('#agendaName').focus();
+   editing=p.id;$('#agendaName').value=p.name;$('#agendaLocation').value=p.location;$('#agendaDate').value=p.starts_on??'';$('#agendaEndDate').value=p.ends_on??'';$('#agendaHours').value=p.hours;message('');render();$('#agendaName').focus();
   }else{
    const {id,...entry}=p;void save({...entry,published:!p.published},id,false);
   }

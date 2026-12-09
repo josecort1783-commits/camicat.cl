@@ -191,19 +191,19 @@ test('product secondary actions stay together and do not display outdated copy f
 
 test('agenda excludes past dates and empty slots but keeps today in Chile and fixed stores',async()=>{
  const {dom,w,$,load}=fixture();
- const entry=(name,starts_on)=>({name,starts_on,location:'Requínoa',hours:''});
+ const entry=(name,starts_on,ends_on=null)=>({name,starts_on,ends_on,location:'Requínoa',hours:''});
  try{
   load('app.js');
   w.document.documentElement.dataset.camicatView='mas';
   w.Date=class extends Date{constructor(...args){super(...(args.length?args:['2026-12-04T01:00:00Z']));}};
   w.fetch=async url=>{
-   assert.equal(new URL(url).searchParams.get('or'),'(starts_on.is.null,starts_on.gte.2026-12-03)');
-   return {ok:true,json:async()=>[entry('Feria anterior','2026-12-02'),entry('Feria hoy','2026-12-03'),entry('Punto permanente',null)]};
+   assert.equal(new URL(url).searchParams.get('or'),'(starts_on.is.null,ends_on.gte.2026-12-03,and(ends_on.is.null,starts_on.gte.2026-12-03))');
+   return {ok:true,json:async()=>[entry('Feria anterior','2026-12-02'),entry('Feria de varios días','2026-11-30','2026-12-03'),entry('Feria hoy','2026-12-03'),entry('Punto permanente',null)]};
   };
   load('agenda.js');await tick();
   const cards=[...$('#agendaCards').querySelectorAll('article')];
-  assert.equal(cards.length,2);assert.match(cards[0].textContent,/Feria hoy/);assert.match(cards[1].textContent,/Punto permanente/);
-  assert.match($('#agendaTeaser').textContent,/Feria hoy/);
+  assert.equal(cards.length,3);assert.match(cards[0].textContent,/Del 30 de noviembre de 2026 al 3 de diciembre de 2026/);assert.match(cards[1].textContent,/Feria hoy/);assert.match(cards[2].textContent,/Punto permanente/);
+  assert.match($('#agendaTeaser').textContent,/Feria de varios días/);
   assert.equal($('#agendaCards').hidden,false);
   assert.equal($('[data-live-agenda]').hidden,true,'the homepage preview must stay hidden while More is open');
   assert.equal($('[data-live-agenda]').dataset.agendaReady,'true');

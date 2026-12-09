@@ -58,6 +58,18 @@ test('agenda demo adds, edits and hides a dated entry and a fixed point',async()
  $('[data-agenda-toggle]').click();assert.match($('#agendaEntries').textContent,/Oculto/);assert.doesNotMatch($('#agendaPreview').textContent,/Feria de prueba/);
  const saved=JSON.parse(w.localStorage.getItem('camicat-agenda-demo-v1'));assert.equal(saved[0].starts_on,null);assert.equal(saved[0].published,false);b.dom.window.close();
 });
+test('agenda validates a date range and preserves it on edit',async()=>{
+ const b=await setup(),{$,w}=b,submit=()=>$('#agendaForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ const save=()=>JSON.parse(w.localStorage.getItem('camicat-agenda-demo-v1'));
+ $('#agendaName').value='Feria de varios días';$('#agendaLocation').value='Plaza';$('#agendaEndDate').value='2099-11-11';
+ submit();assert.match($('#agendaStatus').textContent,/Ingresa una fecha de inicio/);assert.equal(save(),null);
+ $('#agendaDate').value='2099-11-12';submit();assert.match($('#agendaStatus').textContent,/no puede ser anterior/);
+ $('#agendaDate').value='2099-11-09';submit();assert.equal(save()[0].ends_on,'2099-11-11');
+ assert.match($('#agendaPreview').textContent,/Del 9 de noviembre al 11 de noviembre/);
+ $('[data-agenda-edit]').click();assert.equal($('#agendaEndDate').value,'2099-11-11');
+ $('#agendaEndDate').value='';submit();assert.equal(save()[0].ends_on,null);assert.equal(save()[0].starts_on,'2099-11-09');
+ b.dom.window.close();
+});
 test('no-op edit and text edits do not reactivate an unavailable product',async()=>{
  const m=await import('../src/model.js');
  const products=m.normalizeSeed(JSON.parse(readFileSync('tests/fixtures/legacy-catalog.json','utf8')));
