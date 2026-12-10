@@ -50,7 +50,7 @@ function buildCatalog(rows){
   if(typeof id!=='string'||!slugRE.test(id)||modelRE.test(id)||!name||!category||!image||products.has(id))throw Error('Invalid public product');
   const group=clean(p.groupName,85),color=clean(p.colorName,85);
   const family=group&&color?category+'|'+normalize(group):id;
-  const entry={id,name,category,image,color,group,family,description:clean(p.description),material:clean(p.material,180),dimensions:clean(p.dimensions,120),delivery:clean(p.delivery,300),stone:clean(p.stoneName,85),stock:p.stock,available:p.available===true,price:p.price,referencePrice:p.referencePrice};
+  const entry={id,name,category,image,color,group,family,description:clean(p.description),material:clean(p.material,180),dimensions:clean(p.dimensions,120),delivery:clean(p.delivery,300),stone:clean(p.stoneName,85),stock:p.stock,available:p.available===true,price:p.price,referencePrice:p.referencePrice,tag:clean(p.tag,60)};
   products.set(id,entry);
   if(!groups.has(family))groups.set(family,[]);
   groups.get(family).push(entry);
@@ -146,7 +146,7 @@ export async function renderSeo(path,load=readCatalog){
  if(isSitemap){
   const pages=new Map([
    ...slugs.map(slug=>[collection(slug),[]]),
-   ...designs.map(d=>[designUrl(d),[imgAbs(d.lead.image)].filter(src=>new URL(src).origin===origin)])
+   ...designs.map(d=>[designUrl(d),[...new Set([d.lead,...d.variants].map(p=>imgAbs(p.image)))].filter(src=>new URL(src).origin===origin)])
   ]);
   const xml=[...pages].sort(([a],[b])=>a.localeCompare(b)).map(([url,images])=>
    '  <url><loc>'+escape(origin+url)+'</loc>'+images.map(image=>'<image:image><image:loc>'+escape(image)+'</image:loc></image:image>').join('')+'</url>'
@@ -181,18 +181,20 @@ export async function renderSeo(path,load=readCatalog){
  const entries=[[categories[p.category][0],collection(p.category)],[title,requested]];
  const more=related.length?'<section><h2>Más '+categories[p.category][0].toLowerCase()+'</h2><ul>'+related.map(d=>'<li><a href="'+designUrl(d)+'">'+escape(designName(d))+'</a></li>').join('')+'</ul></section>':'';
  const variants=design.colored?'<h2>Colores publicados</h2><ul class="tones">'+family.map(v=>'<li><a href="'+piece(v)+'"'+(v===selected?' aria-current="page"':'')+'>'+escape(v.color)+'</a></li>').join('')+'</ul>':'';
- const pricing=validMoney(p.price)?money(p.price):validMoney(p.referencePrice)?money(p.referencePrice)+' referencial':'Precio por confirmar';
- const stockLabel=!p.available||p.stock===0?'Pieza no disponible por ahora.':!Number.isSafeInteger(p.stock)||p.stock<0?'Consulta disponibilidad en el taller.':p.stock===1?'Última unidad disponible':p.stock+' unidades disponibles';
+ const confirmedQuote=p.price===0&&p.tag==='Consultar disponibilidad'&&validMoney(p.referencePrice);
+ const pricing=validMoney(p.price)?money(p.price):validMoney(p.referencePrice)?money(p.referencePrice)+(confirmedQuote?'':' referencial'):'Precio por confirmar';
+ const stockLabel=confirmedQuote?'Disponibilidad por confirmar':!p.available||p.stock===0?'Pieza no disponible por ahora.':!Number.isSafeInteger(p.stock)||p.stock<0?'Consulta disponibilidad en el taller.':p.stock===1?'Última unidad disponible':p.stock+' unidades disponibles';
  const retired=!selected&&!modelRE.test(slug);
  const colorNotice=retired?'<p>El color anterior de este enlace ya no está publicado. Revisa los colores actuales del diseño.</p>':'';
  const canChoose=p.available&&p.stock!==0;
  const needsQuote=!validMoney(p.price);
- const action=!canChoose?'Ver detalles en la tienda':needsQuote?(design.colored?'Elegir color y cotizar':'Elegir y cotizar'):'Ver esta pieza en la tienda';
+ const action=confirmedQuote||!canChoose?'Ver detalles en la tienda':needsQuote?(design.colored?'Elegir color y cotizar':'Elegir y cotizar'):'Ver esta pieza en la tienda';
  const delivery=p.delivery?escape(p.delivery):'Retiro gratis en Requínoa · Rancagua y Machalí $4.000 · otras comunas por confirmar.';
- const quoteNote=canChoose&&needsQuote?'<p class="quote-note">Camicat te confirma el total antes de pagar. Cotizar no genera un cobro.</p>':'';
+ const quoteNote=confirmedQuote?'<p class="quote-note">Confirma con el taller si esta pieza está disponible antes de hacer tu pedido.</p>':canChoose&&needsQuote?'<p class="quote-note">Camicat te confirma el total antes de pagar. Cotizar no genera un cobro.</p>':'';
  const whatsapp=new URL('https://wa.me/56979647238');
- whatsapp.searchParams.set('text','Hola, Camicat. Quisiera cotizar '+p.name+' (referencia '+p.id+'). ¿Me confirman el total y la entrega?');
- const directQuote=canChoose&&needsQuote?'<a class="quote-direct" href="'+escape(whatsapp.href)+'" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>':'';
+ if(confirmedQuote)whatsapp.searchParams.set('text','Hola, Camicat. Me interesa '+p.name+(p.color&&!p.name.includes(p.color)?' · '+p.color:'')+' ('+money(p.referencePrice)+'). ¿Me confirman la disponibilidad?');
+ else whatsapp.searchParams.set('text','Hola, Camicat. Quisiera cotizar '+p.name+' (referencia '+p.id+'). ¿Me confirman el total y la entrega?');
+ const directQuote=confirmedQuote||(canChoose&&needsQuote)?'<a class="quote-direct" href="'+escape(whatsapp.href)+'" target="_blank" rel="noopener noreferrer">'+(confirmedQuote?'Consultar disponibilidad por WhatsApp':'Consultar por WhatsApp')+'</a>':'';
  return output(200,document({title,description,canonical:designUrl(design),socialPath:requested,image:p.image,measurement:{path:requested,category:categories[p.category][0],sku:p.id},
   body:breadcrumb([[categories[p.category][0],collection(p.category)],[title]])+'<article class="detail"><img src="'+escape(p.image)+'" alt="'+escape(p.name)+'" width="360" height="480" fetchpriority="high" decoding="async"><div><h1>'+escape(title)+'</h1><p class="price">'+escape(pricing)+'</p>'+colorNotice+(p.description?'<p>'+escape(p.description)+'</p>':'')+facts(p)+variants+'<p>'+escape(stockLabel)+'</p><p class="detail-delivery"><strong>Entrega:</strong> '+delivery+'</p>'+quoteNote+'<div class="listing-actions"><a class="cta" href="'+escape(storefront(p.category,p.id))+'">'+escape(action)+'</a>'+directQuote+'</div></div></article>'+more+nav(slugs,p.category),
   schema:[breadcrumbSchema(entries),designSchema(design)]}));
