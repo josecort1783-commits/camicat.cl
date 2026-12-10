@@ -219,11 +219,14 @@ test('the homepage fallback links directly to the exact piece and direct contact
  assert.doesNotMatch(paid.body,/quote-direct/);
 });
 
-test('image sitemap points to canonical lead photos on the store domain, without exposing hidden products or variants',async()=>{
+test('image sitemap groups distinct hosted variant photos under the canonical design',async()=>{
  const {body}=await render('/sitemap-catalogo.xml');
  assert.match(body,/xmlns:image="http:\/\/www.google.com\/schemas\/sitemap-image\/1.1"/);
  assert.match(body,/<loc>https:\/\/www.camicat.cl\/pieza\/modelo-[a-f0-9]{24}<\/loc><image:image><image:loc>https:\/\/www.camicat.cl\/assets\/taller\/pieza-31.webp<\/image:loc><\/image:image>/);
  assert.equal((body.match(/<image:loc>/g)||[]).length,2);
+ const extra=await renderSeo('/sitemap-catalogo.xml',()=>[base,{...base,id:'aro-verde',name:'Aros de flor verde',colorName:'Verde',image:'assets/taller/pieza-32.webp'},{...base,id:'oculto',image:'assets/taller/pieza-99.webp',visible:false}]);
+ assert.match(extra.body,/pieza-31\.webp.*pieza-32\.webp/);
+ assert.doesNotMatch(extra.body,/\/pieza\/aro-verde|pieza-99/);
  const hosted=await renderSeo('/sitemap-catalogo.xml',()=>[{...base,image:'https://wbqpcunyzvdvhaiduyem.supabase.co/storage/v1/object/public/camicat-products/aro.webp'}]);
  assert.equal(hosted.status,200);
  assert.doesNotMatch(hosted.body,/supabase|<image:loc>/);
@@ -235,4 +238,18 @@ test('category gives relevant reading and metadata only uses catalog facts',asyn
  const piece=await renderSeo('/pieza/aro-azul',()=>[{...base,material:'Cobre',dimensions:'3 cm',description:''}]);
  assert.match(piece.body,/name="description" content="Aros de flor azul. Medida: 3 cm. Material: Cobre. Tono Azul\./);
  assert.doesNotMatch(piece.body,/"offers"/);
+});
+
+test('confirmed consultation-only variants show the real price without advertising a purchasable offer',async()=>{
+ const consult={...base,tag:'Consultar disponibilidad',price:0,referencePrice:14000,available:false,stock:0};
+ const result=await renderSeo('/pieza/aro-azul',()=>[consult]);
+ assert.match(result.body,/<p class="price">\$14\.000<\/p>/);
+ assert.match(result.body,/Disponibilidad por confirmar/);
+ assert.match(result.body,/Consultar disponibilidad por WhatsApp/);
+ assert.doesNotMatch(result.body,/referencial|Pieza no disponible por ahora|Elegir color y cotizar/);
+ assert.equal(schema(result.body)[1].hasVariant[0].offers,undefined);
+ const message=new URL(result.body.match(/class="quote-direct" href="([^"]+)"/)[1]).searchParams.get('text');
+ assert.match(message,/Aros de flor azul/);
+ assert.match(message,/\$14\.000/);
+ assert.match(message,/disponibilidad/);
 });
