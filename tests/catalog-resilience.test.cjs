@@ -244,3 +244,34 @@ test('a city with no point of sale or hours does not advertise a visit on the ho
   assert.ok($('#agendaCards a[href="#contacto"]'));
  }finally{dom.window.close();}
 });
+
+test('a shared link to an existing piece does not flash the seed price while the live catalogue loads',async()=>{
+ const {dom,w,$,load,rows}=fixture('https://www.camicat.cl/?pieza=taller-abanico-claro#coleccion');
+ try{
+  let resolve;
+  w.fetch=()=>new Promise(r=>{resolve=r});
+  load('app.js');load('catalog-companion.js');load('cloud-catalog.js');
+  assert.equal($('#productDialog').open,false);
+  const next=rows.map(p=>p.id==='taller-abanico-claro'?{...p,price:16000,referencePrice:null,stock:5}:p);
+  resolve({ok:true,json:async()=>[{revision:31,products:next}]});
+  await tick();
+  assert.equal($('#productDialog').open,true);
+  assert.equal($('#productDetail').dataset.productId,'taller-abanico-claro');
+  assert.match($('#productDetail .detail-price-value').textContent,/16\.000/);
+ }finally{dom.window.close();}
+});
+
+test('a shared link to a saved piece still opens after the catalogue confirms it cannot connect',async()=>{
+ const {dom,w,$,load}=fixture('https://www.camicat.cl/?pieza=taller-abanico-claro#coleccion');
+ try{
+  let reject;
+  w.fetch=()=>new Promise((_,r)=>{reject=r});
+  load('app.js');load('catalog-companion.js');load('cloud-catalog.js');
+  assert.equal($('#productDialog').open,false);
+  reject(Error('offline'));
+  await tick();
+  assert.equal($('#productDialog').open,true);
+  assert.equal($('#catalogConnectionNote').hidden,false);
+  assert.match($('#productDetail .detail-stock').textContent,/Confirma disponibilidad/);
+ }finally{dom.window.close();}
+});

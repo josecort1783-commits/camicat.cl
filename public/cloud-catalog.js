@@ -8,7 +8,11 @@
   if(!connection||!status||!retry)return;
   connection.hidden=!failed;
   retry.disabled=false;
-  if(failed)status.textContent='Mostramos una copia del catálogo. Confirma disponibilidad con el taller.';
+  if(failed){
+   status.textContent='Mostramos una copia del catálogo. Confirma disponibilidad con el taller.';
+   if(document.documentElement.dataset.catalogSource!=='supabase')document.documentElement.dataset.catalogSource='snapshot';
+   window.dispatchEvent(new Event('camicat:catalog-offline'));
+  }
  }
  let inFlight=null,lastAttempt=0,loadedRevision=null,reconnectPending=false;
  function validRow(row){
