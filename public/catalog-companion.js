@@ -101,8 +101,10 @@
   };
   button.onclick=copy;
  }
- function tryDeepLink(){
+ function tryDeepLink(allowSnapshot=false){
   if(!deepPending||document.querySelector('dialog[open]'))return;
+  // Do not open with old seed prices while the first live request is pending.
+  if(!allowSnapshot&&document.documentElement.dataset.catalogSource!=='supabase')return;
   if(!find(deepPending)){
    // The seed or a saved snapshot may not contain a link to a newer piece.
    if(document.documentElement.dataset.catalogSource!=='supabase')return;
@@ -178,5 +180,6 @@
   makeCompareButtons();updateCompare();showRecent();tryDeepLink();
  }
  window.addEventListener('camicat:catalog-render',syncCatalog);
+ window.addEventListener('camicat:catalog-offline',()=>tryDeepLink(true));
  syncCatalog();
 })();
