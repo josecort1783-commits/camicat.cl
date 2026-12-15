@@ -408,3 +408,41 @@ test('el título separa acceso sin sesión, recuperación, panel conectado y cie
   assert.equal(unlocked.$('#connectionTitle').textContent,'Iniciar sesión');assert.equal(unlocked.$('#connectedPanel').hidden,true);
  }finally{unlocked.dom.window.close();locked.dom.window.close();}
 });
+
+test('staff-only tour opens after verified entry, remembers dismissal per account, remains available and never publishes',async()=>{
+ const m=await import('../src/model.js'),products=m.normalizeSeed(JSON.parse(readFileSync('tests/fixtures/legacy-catalog.json','utf8')));
+ let writes=0;
+ const cloud={access:{id:'staff-tutorial-fixture',email:'guide@example.invalid'},current:{products,revision:11,updated_at:'2026-11-05T12:00:00Z'},publish(){writes++;throw Error('Tutorial must not publish');}};
+ const locked=await setup({},null,true,'https://admin.example/admin');
+ locked.$('#guideMobileOpen').click();
+ assert.equal(locked.$('#helpDialog').open,false);
+ locked.dom.window.close();
+ const b=await setup({},cloud,true,'https://admin.example/admin'),{$,w}=b;
+ assert.equal(w.document.body.dataset.staffPanel,'open');
+ assert.equal($('#helpDialog').open,true);
+ assert.equal($('#helpVideo source').hasAttribute('src'),false);
+ assert.deepEqual([...w.document.querySelectorAll('.index-choices>a:not([hidden]) strong')].map(el=>el.textContent),['Pedidos y cotizaciones','Productos','Ferias y puntos de venta','Pagos']);
+ $('#helpNext').click();
+ assert.equal($('#helpTitle').textContent,'Productos');
+ assert.equal($('#helpRoute').getAttribute('href'),'#catalogo');
+ assert.match($('#helpLesson').textContent,/Qué debería pasar.*Actualizar tienda/s);
+ assert.deepEqual([...w.document.querySelectorAll('#helpLesson summary')].map(el=>el.textContent),['Agregar una pieza nueva','Editar una pieza que ya existe']);
+ $('#helpChapters button:nth-child(2)').click();
+ assert.match($('#helpLesson').textContent,/Pagado con Webpay/);
+ assert.equal($('#helpRoute').getAttribute('href'),'#pedidos');
+ $('#helpChapters button:nth-child(4)').click();
+ assert.match($('#helpLesson').textContent,/Publicar en la agenda/);
+ assert.match($('#helpLesson').textContent,/Editar una feria ya publicada/);
+ assert.match($('#helpLesson').textContent,/Qué debería pasar.*Vista previa/s);
+ $('#helpDialog .guide-dismiss').click();
+ $('#helpDialog').dispatchEvent(new w.Event('close'));
+ assert.equal(w.localStorage.getItem('camicat-guia-v1:staff-tutorial-fixture'),'1');
+ const restored=await setup({'camicat-guia-v1:staff-tutorial-fixture':'1'},cloud,true,'https://admin.example/admin');
+ assert.equal(restored.$('#helpDialog').open,false);
+ restored.$('#guideMobileOpen').click();
+ assert.equal(restored.$('#helpDialog').open,true);
+ assert.equal(writes,0);
+ const linked=await setup({},cloud,true,'https://admin.example/admin#pedidos');
+ assert.equal(linked.$('#helpDialog').open,false,'deep links should not be interrupted');
+ for(const state of [b,restored,linked])state.dom.window.close();
+});
