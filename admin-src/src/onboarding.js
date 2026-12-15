@@ -1,52 +1,72 @@
 const lessons = [
  {
-  title:'Productos', marker:'01', button:'Ir a Productos', href:'#catalogo',
-  intro:'Cambia una foto, un precio o las unidades disponibles.',
-  steps:[
-   ['Encuentra la pieza','En “Productos”, busca por nombre o color y toca “Editar”. Para una pieza nueva, toca “Agregar producto”.'],
-   ['Edita y guarda','Agrega la foto principal y otras vistas, revisa el precio y las unidades. Si hay varios colores, usa el mismo nombre de modelo y escribe el color de cada variante. Toca “Guardar producto”.'],
-   ['Publica los cambios','Guardar deja un borrador. Toca “Revisar cambios” y luego “Actualizar tienda” para publicarlos. Usa “Ver tienda” para comprobar cómo quedaron.'],
+  title:'Productos', button:'Ir a Productos', href:'#catalogo',
+  intro:'Mantén la tienda al día: cambia el precio, las fotos o el stock; o publica una pieza nueva.',
+  path:['Productos','Agregar producto o Editar','Actualizar tienda'],
+  groups:[
+   ['Agregar una pieza nueva',[
+    ['Abre el formulario','En “Productos”, toca “Agregar producto”.'],
+    ['Carga los datos','Toca “Agregar una foto”, elige la “Categoría” y completa “Nombre del producto”, “Precio en pesos” y “¿Cuántas unidades quedan?”. Puedes agregar otras vistas o ajustar el encuadre.'],
+    ['Revisa y publica','Toca “Guardar producto”. Después toca “Revisar cambios” y “Actualizar tienda”.'],
+   ]],
+   ['Editar una pieza que ya existe',[
+    ['Encuentra la pieza','Escribe el nombre o el color en el buscador y toca “Editar”.'],
+    ['Cambia lo necesario','Corrige el precio, stock o fotografía. Si la vas a retirar por un tiempo, desmarca “Mostrar en la tienda”. Guarda, revisa y actualiza.'],
+   ]],
   ],
-  tip:'Para retirar temporalmente una pieza, ocúltala en vez de eliminarla. Puedes marcar hasta tres como destacadas.',
+  result:'Si la pieza está marcada para mostrarse, aparece con los datos nuevos en la tienda. Puedes comprobarlo en “Ver tienda”.',
+  tip:'“Guardar producto” deja un borrador. La tienda cambia recién con “Actualizar tienda”. Para agrupar colores, completa “Modelo compartido” y “Color de esta variante”.',
  },
  {
-  title:'Pedidos y cotizaciones', marker:'02', button:'Ir a Pedidos', href:'#pedidos',
-  intro:'Abre la solicitud, acuerda la entrega y verifica el pago.',
+  title:'Pedidos y cotizaciones', button:'Ir a Pedidos', href:'#pedidos',
+  intro:'Aprende a responder una solicitud y a preparar el pedido solo después de comprobar el pago.',
+  path:['Pedidos y cotizaciones','Código del pedido','Pago'],
   steps:[
    ['Abre el pedido','En “Requieren respuesta”, toca el código de una solicitud. Revisa la pieza, la cantidad y los datos de entrega.'],
-   ['Confirma lo acordado','Acuerda el total y el retiro o despacho. Si debes cobrar por Webpay, selecciona el estado “Confirmado” y toca “Confirmar y habilitar el pago”.'],
-   ['Confirma el pago antes de preparar','Busca “Pagado con Webpay” en la línea “Pago”. Cuando avances, cambia el estado a “Preparando”, “Listo” o “Enviado”, según corresponda.'],
+   ['Confirma lo acordado','Acuerda el total y el retiro o despacho. Si vas a cobrar por Webpay, selecciona “Confirmado” y toca “Confirmar y habilitar el pago”.'],
+   ['Revisa el pago y actualiza el pedido','Busca “Pagado con Webpay” en la línea “Pago”. Cuando avances, elige el estado que corresponda, como “Preparando”, “Listo” o “Enviado”, y toca “Guardar estado”.'],
   ],
+  result:'El cliente puede pagar una vez confirmado el pedido y ve su avance cuando guardas el estado.',
   tip:'“Pendiente de pago” y “Pago iniciado · pendiente de aprobación” no significan que el cliente haya pagado.',
  },
  {
-  title:'Pagos', marker:'03', button:'Ir a Pagos', href:'#pagos',
-  intro:'Distingue los pagos aprobados de los intentos de pago.',
+  title:'Pagos', button:'Ir a Pagos', href:'#pagos',
+  intro:'Distingue una compra pagada de un intento que todavía no se aprueba.',
+  path:['Pagos','Actualizar','Mostrar: Pagados'],
   steps:[
    ['Actualiza la lista','En “Pagos”, toca “Actualizar” para ver los movimientos recientes de Webpay.'],
-   ['Filtra por estado','Elige “Pagados” para ver los aprobados, o revisa los pendientes y los no aprobados por separado.'],
-   ['Verifica el abono donde corresponde','El panel muestra el resultado del cobro. Para saber cuándo se depositó en tu cuenta, consulta Transbank.'],
+   ['Filtra por estado','En “Mostrar”, elige “Pagados” para ver los aprobados. Los pendientes y no aprobados tienen sus propios filtros.'],
+   ['Si buscas el depósito','Para saber cuándo se depositó en tu cuenta, consulta Transbank.'],
   ],
-  tip:'Que alguien abra Webpay no significa que haya concretado la compra.',
+  result:'Sabes cuáles cobros aprobó Webpay, sin confundirlos con intentos abiertos.',
  },
  {
-  title:'Ferias y puntos de venta', marker:'04', button:'Ir a la Agenda', href:'#agenda',
-  intro:'Cuéntales a tus clientes dónde y cuándo encontrarte.',
-  steps:[
-   ['Escribe el nombre y el lugar','En “Ferias y puntos de venta”, agrega la feria, la dirección y el horario si lo tienes.'],
-   ['Completa la fecha si corresponde','Si dura varios días, ingresa inicio y término. Para un día, basta con el inicio. Si es un punto de venta fijo, deja las fechas vacías.'],
-   ['Publica y comprueba','Toca “Publicar en la agenda” y revisa “Vista previa de las cuatro tarjetas”. Para corregir una feria, usa “Editar” y luego “Guardar cambios”.'],
+  title:'Ferias y puntos de venta', button:'Ir a la Agenda', href:'#agenda',
+  intro:'Publica dónde y cuándo pueden encontrarte, o corrige una fecha si cambió.',
+  path:['Ferias y puntos de venta','Nombre, lugar y fechas','Publicar en la agenda'],
+  groups:[
+   ['Agregar una feria nueva',[
+    ['Completa el nombre y lugar','Escribe el nombre en “Feria o punto de venta” y la dirección en “Lugar o dirección”.'],
+    ['Agrega fechas y horario','Para una feria de un día, llena “Fecha de inicio” y deja vacía “Fecha de término”. Si dura varios días, llena ambas. Agrega el “Horario” si lo sabes.'],
+    ['Publícala','Toca “Publicar en la agenda”. Un punto de venta fijo puede quedar sin fechas.'],
+   ]],
+   ['Editar una feria ya publicada',[
+    ['Encuéntrala en la lista','Baja hasta las ferias guardadas y toca “Editar” en la que quieres corregir.'],
+    ['Corrige y confirma','Ajusta el lugar, las fechas o el horario y toca “Guardar cambios”. Si la feria se canceló, puedes tocar “Ocultar” en vez de borrarla.'],
+   ]],
   ],
-  tip:'La tienda muestra hasta cuatro lugares o próximas fechas. Revisa “Ver agenda en la tienda” para ver lo que verá el cliente.',
+  result:'Confirma el cambio en “Vista previa de las cuatro tarjetas” y en “Ver agenda en la tienda”. La tienda muestra hasta cuatro lugares o próximas fechas.',
  },
  {
-  title:'Tu acceso', marker:'05', button:'Cerrar la guía', href:'',
+  title:'Tu acceso', button:'Cerrar la guía', href:'',
   intro:'Entra con tu cuenta y vuelve a abrir esta guía cuando la necesites.',
+  path:['camicat.cl/admin','Iniciar sesión','Mi tienda'],
   steps:[
    ['Usa tu propia cuenta','Entra en camicat.cl/admin con tu cuenta de administradora. Si no recuerdas la clave, usa la opción para crear o recuperar tu contraseña.'],
-   ['Vuelve al índice en el celular','Toca “Volver al índice” para cambiar de sección o abrir la guía de nuevo. En computador, la encuentras en el menú lateral: “Cómo usarlo”.'],
+   ['Vuelve al índice en el celular','Toca “Volver al índice” para cambiar de sección. Ahí encontrarás la guía debajo de las opciones de tu tienda.'],
    ['Sal cuando termines','Si usas un equipo compartido, toca “Cerrar sesión” en el encabezado.'],
   ],
+  result:'Puedes volver a la guía sin cambiar nada de tu catálogo, ferias ni pedidos.',
   tip:'No compartas la contraseña ni los enlaces de recuperación.',
  },
 ];
@@ -93,14 +113,33 @@ export function createOnboarding({canOpen}) {
    safe.className='guide-tip';
    content.append(intro,safe);
   }else{
-   const l=lessons[index], list=document.createElement('ol');
-   content.append(node('p',l.intro));
-   for(const [label,description] of l.steps){
-    const item=document.createElement('li');
-    item.append(node('strong',label),node('span',description));list.append(item);
+   const l=lessons[index], preview=document.createElement('div');
+   preview.className='guide-preview';
+   for(const [i,label] of l.path.entries()){
+    if(i){const arrow=node('span','→');arrow.setAttribute('aria-hidden','true');preview.append(arrow);}
+    preview.append(node('strong',label));
    }
-   const tip=node('p',l.tip);tip.className='guide-tip';
-   content.append(list,tip);
+   const list=steps=>{
+    const el=document.createElement('ol');
+    for(const [label,description] of steps){
+     const item=document.createElement('li');
+     item.append(node('strong',label),node('span',description));el.append(item);
+    }
+    return el;
+   };
+   content.append(node('p',l.intro),preview);
+   if(l.groups)for(const [i,[name,instructions]] of l.groups.entries()){
+    const details=document.createElement('details');
+    details.open=i===0;
+    details.append(node('summary',name),list(instructions));
+    content.append(details);
+   }
+   else content.append(list(l.steps));
+   const result=node('p','');
+   result.className='guide-result';
+   result.append(node('strong','Qué debería pasar: '),document.createTextNode(l.result));
+   content.append(result);
+   if(l.tip){const tip=node('p',l.tip);tip.className='guide-tip';content.append(tip);}
    if(l.href){route.textContent=l.button;route.setAttribute('href',l.href);}
   }
   if(focus){dialog.scrollTop=0;heading.focus({preventScroll:true});}
@@ -132,8 +171,10 @@ export function createOnboarding({canOpen}) {
  });
  return {
   showFirstView(id){
-   if(!id||seen(id)||!['','#indice','#'].includes(location.hash)||document.querySelector('dialog[open]'))return;
-   if(open())firstAccount=id;
+   if(!id||seen(id)||!['','#indice','#'].includes(location.hash)||document.querySelector('dialog[open]'))return false;
+   if(!open())return false;
+   firstAccount=id;
+   return true;
   },
  };
 }
